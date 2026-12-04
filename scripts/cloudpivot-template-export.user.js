@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         云枢表单模板导出 / 导入（本地 template.html）
 // @namespace    cloudpivot-js-help
-// @version      0.4
-// @description  在云枢表单设计页导出含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html，并把 npm run build-import 产出的导入文件写回表单草稿
+// @version      0.8.3
+// @description  在云枢表单设计页导出含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html，并把 npm run build-import 产出的导入文件写回表单草稿；在业务规则在线开发页「可视化方式」左侧加 下载/上传 按钮，导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；修复业务规则编码页调试面板溢出（overflow 设为 auto）
 // @match        *://*/admin/*
 // @run-at       document-idle
 // @noframes
@@ -20,6 +20,9 @@
 
   // /admin/#/apps/model/{appCode}/{schemaCode}/form-design/{sheetCode}
   const FORM_DESIGN_HASH = /^#\/apps\/model\/[^/]+\/[^/]+\/form-design\/([^/]+)/;
+
+  // /admin/#/apps/model/{appCode}/{schemaCode}/biz-rule-coding/{ruleCode}?isEdit=true&code={ruleCode}&name={规则名}
+  const BIZ_RULE_HASH = /^#\/apps\/model\/[^/]+\/[^/]+\/biz-rule-coding\/([^/?#]+)/;
 
   function formCode() {
     const m = FORM_DESIGN_HASH.exec(location.hash);
@@ -103,8 +106,8 @@
     return mergeBlocks(vm.newTemplateExport().buildTemplateHTML(shell), readCustomBlocks(vm), formCode());
   }
 
-  function downloadFile(name, text) {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
+  function downloadFile(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type: type || 'text/html;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = name;
@@ -190,10 +193,10 @@
   }
 
   /**
-   * 导入确认框：编码对不上时用红色警告块显示，确认按钮默认不聚焦
+   * 通用确认框：警告用红色块显示，确认按钮默认不聚焦（有警告时置灰）
    * 动态内容一律走 textContent，避免文件内容注入页面
    */
-  function showImportDialog({ pageCode, fileCode, stats, warnings }) {
+  function showConfirmDialog({ title, rows, warnings, note, okText }) {
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.style.cssText =
@@ -205,7 +208,7 @@
         'background:#fff;border-radius:6px;width:520px;max-width:90vw;' +
         'box-shadow:0 10px 32px rgba(0,0,0,.35);font-size:14px;color:#333;overflow:hidden;';
 
-      const head = dialogRow('导入模板', 'padding:14px 18px;font-size:16px;font-weight:600;border-bottom:1px solid #eee;');
+      const head = dialogRow(title, 'padding:14px 18px;font-size:16px;font-weight:600;border-bottom:1px solid #eee;');
       box.appendChild(head);
 
       warnings.forEach((msg) => {
@@ -218,13 +221,8 @@
 
       const body = document.createElement('div');
       body.style.cssText = 'padding:4px 18px 14px;';
-      body.appendChild(dialogRow(`当前表单编码: ${pageCode}`, 'line-height:1.9;'));
-      body.appendChild(dialogRow(`文件表单编码: ${fileCode || '（文件里没有编码标记）'}`, 'line-height:1.9;'));
-      stats.forEach((line) => body.appendChild(dialogRow(line, 'line-height:1.9;')));
-      body.appendChild(dialogRow(
-        '导入只更新「在线开发」里的草稿，需自行点击「保存」才会持久化。',
-        'margin-top:8px;color:#888;line-height:1.9;'
-      ));
+      rows.forEach((line) => body.appendChild(dialogRow(line, 'line-height:1.9;')));
+      if (note) body.appendChild(dialogRow(note, 'margin-top:8px;color:#888;line-height:1.9;'));
       box.appendChild(body);
 
       const footer = document.createElement('div');
@@ -233,7 +231,7 @@
       cancel.textContent = '取消';
       cancel.style.cssText = 'margin-left:12px;padding:6px 18px;cursor:pointer;';
       const ok = document.createElement('button');
-      ok.textContent = '确认导入';
+      ok.textContent = okText;
       ok.style.cssText =
         `margin-left:12px;padding:6px 18px;cursor:pointer;color:#fff;border:none;` +
         `background:${warnings.length ? '#d9d9d9' : '#1890ff'};border-radius:4px;`;
@@ -259,6 +257,20 @@
       cancel.focus();
 
       document.body.appendChild(overlay);
+    });
+  }
+
+  function showImportDialog({ pageCode, fileCode, stats, warnings }) {
+    return showConfirmDialog({
+      title: '导入模板',
+      warnings,
+      rows: [
+        `当前表单编码: ${pageCode}`,
+        `文件表单编码: ${fileCode || '（文件里没有编码标记）'}`,
+        ...stats
+      ],
+      note: '导入只更新「在线开发」里的草稿，需自行点击「保存」才会持久化。',
+      okText: '确认导入'
     });
   }
 
@@ -370,7 +382,235 @@
     box.appendChild(fileInput);
   }
 
-  ensureButtons();
-  window.addEventListener('hashchange', ensureButtons);
-  new MutationObserver(ensureButtons).observe(document.documentElement, { childList: true, subtree: true });
+  /* ---------------- 业务规则在线开发页：Java 源码 下载 / 上传 ---------------- */
+
+  function isBizRuleRoute() {
+    return location.pathname.startsWith('/admin/') && BIZ_RULE_HASH.test(location.hash);
+  }
+
+  function bizRuleCode() {
+    const m = BIZ_RULE_HASH.exec(location.hash);
+    return m ? m[1] : '';
+  }
+
+  // 调试面板修复：调试面板与业务规则「在线开发」同一页，直接复用 isBizRuleRoute()——
+  // 只锚定固定段 /admin/ + #/apps/model/*/*/biz-rule-coding/*，应用/表单/规则编码全是通配，不绑定任何域名。
+  // 1) overflow 置 auto；
+  // 2) 变量面板与调用栈面板之间的可拖拽分界线只改外层 .debug_service_panel 高度，
+  //    内层 .debug_service_variable_content 高度不跟随 → 可视内容没变多。
+  //    把面板改成 flex 纵向容器、内容区 flex:1 + min-height:0，内容区高度即自动跟随面板高度，
+  //    拖动分界线时无需任何 JS 重算（CSS 布局实时生效）。
+  function fixDebugPanel() {
+    if (!isBizRuleRoute()) return;
+    const panel = document.querySelector('.debug_service_variable.debug_service_panel');
+    if (!panel) return;
+    // style.overflow = 'auto !important' 会被 CSSOM 静默忽略，必须走 setProperty 才能带上 important
+    panel.style.setProperty('overflow', 'auto', 'important');
+    panel.style.setProperty('display', 'flex', 'important');
+    panel.style.setProperty('flex-direction', 'column', 'important');
+    const content = panel.querySelector('.debug_service_variable_content');
+    if (content) {
+      // flex-basis 用平台 CSS 原固定值 380px：空闲（面板高度 auto、由内容撑出）时保持 380 不变；
+      // 拖分界线后平台给面板写行内高度，grow:1 让内容区填满面板剩余空间，shrink:1 随面板缩小。
+      // 注意不能用 flex:1 1 auto——内容区自然高度是 0（树为空），空闲时面板会塌成标题高。
+      content.style.setProperty('flex', '1 1 380px', 'important');
+      content.style.setProperty('min-height', '0', 'important');
+      content.style.setProperty('overflow', 'auto', 'important');
+    }
+  }
+
+  // 业务规则页顶栏组件（含 fileData / webIDEService）
+  function findTopBarVm() {
+    const appEl = document.querySelector('#app');
+    const root = appEl && appEl.__vue__;
+    if (!root) return null;
+    const queue = [[root, 0]];
+    while (queue.length) {
+      const [vm, depth] = queue.shift();
+      if (depth > 30) continue;
+      if (vm.$options && vm.$options.name === 'TopBar' && vm.fileData && vm.fileData.webIDEService) return vm;
+      (vm.$children || []).forEach((child) => queue.push([child, depth + 1]));
+    }
+    return null;
+  }
+
+  // 编辑器 Monaco 模型（uri 形如 file:///app/<类名>.java）；平台老版本 monaco 没有 getEditors，只能取模型
+  function findRuleModel(vm) {
+    const monaco = window.monaco;
+    if (!monaco || !monaco.editor || typeof monaco.editor.getModels !== 'function') return null;
+    const models = monaco.editor.getModels() || [];
+    if (!models.length) return null;
+    const name = vm && vm.fileData ? vm.fileData.curClassName : '';
+    return models.find((m) => name && m.uri && m.uri.toString().indexOf(name) !== -1) || models[0];
+  }
+
+  // 当前编辑器代码：优先 Monaco 模型（实时），退回 fileData.scriptBuffer / curFileInfo.content
+  function currentRuleCode(vm, model) {
+    if (model && typeof model.getValue === 'function') {
+      const v = model.getValue();
+      if (v) return v;
+    }
+    const fd = vm && vm.fileData;
+    return (fd && (fd.scriptBuffer || (fd.curFileInfo && fd.curFileInfo.content))) || '';
+  }
+
+  // 平台编译检查接口：body 只接受 {code, content}（多传字段会报 10005 非法的参数）
+  async function compileRuleCode(vm, code) {
+    try {
+      const res = await vm.fileData.webIDEService.compile({ code: vm.fileData.curClassName, content: code });
+      if (!res) return null;
+      const data = typeof res === 'string' ? JSON.parse(res) : res;
+      if (data.errcode !== 0) return '接口返回：' + (data.errmsg || data.errcode);
+      if (data.data && data.data.success === false) {
+        const errors = data.data.errors;
+        const one = (e) => {
+          if (e == null) return '';
+          if (typeof e === 'string') return e;
+          const msg = e.message || e.msg || e.errorMessage || e.errmsg || JSON.stringify(e);
+          const pos = [e.line, e.lineNumber, e.row].find((x) => x != null);
+          const col = [e.column, e.columnNumber, e.col].find((x) => x != null);
+          return pos != null ? `第 ${pos} 行${col != null ? ' 第 ' + col + ' 列' : ''}：${msg}` : String(msg);
+        };
+        return Array.isArray(errors) ? errors.map(one).join('\n') : (errors ? one(errors) : '编译失败（未返回明细）');
+      }
+      return null;
+    } catch (e) {
+      return null; // 编译检查失败不阻断导入
+    }
+  }
+
+  async function exportRuleCode(btn) {
+    const vm = findTopBarVm();
+    const model = vm ? findRuleModel(vm) : null;
+    const code = vm ? currentRuleCode(vm, model) : '';
+    if (!code) {
+      alert('未取到业务规则代码，请在业务规则「在线开发」代码页使用。');
+      return;
+    }
+    btn.style.opacity = '0.5';
+    try {
+      // 文件名 = 类名.java（Java 要求 public 类名与文件名一致；放进 bizrule/ 源码根后
+      // VS Code 才有完整语义提示，带时间戳的文件名会触发 public 类名不匹配报错）
+      const name = (vm.fileData.curClassName || `MDL${bizRuleCode()}Handler`) + '.java';
+      downloadFile(name, code, 'text/plain;charset=utf-8');
+    } finally {
+      btn.style.opacity = '';
+    }
+  }
+
+  async function importRuleCode(file, btn) {
+    const vm = findTopBarVm();
+    if (!vm) {
+      alert('未找到业务规则顶栏组件，请停留在业务规则「在线开发」代码页后再点。');
+      return;
+    }
+    const model = findRuleModel(vm);
+    if (!model) {
+      alert('未找到代码编辑器（Monaco 模型）。若当前是「可视化方式」流程图视图，请先切到在线开发代码页。');
+      return;
+    }
+    btn.style.opacity = '0.5';
+    try {
+      const text = await file.text();
+      if (!/\bpackage\s+[\w.]+/.test(text) || !/\bclass\s+\w+/.test(text)) {
+        throw new Error('文件不像 Java 源码（缺 package/class），请选业务规则的 .java 文件。');
+      }
+
+      const before = model.getValue();
+      const className = vm.fileData.curClassName || '';
+      const warnings = [];
+      // isEdit 路由参数不做检查：实测 isEdit=false 的编辑页同样可编辑可保存（2026-12-04）
+      if (className && file.name.indexOf(className) === -1) {
+        warnings.push(`文件名不含当前类名 ${className}，确认选的是本业务规则的 .java 文件。`);
+      }
+
+      const confirmed = await showConfirmDialog({
+        title: '上传业务规则代码',
+        warnings,
+        rows: [
+          `业务规则: ${vm.fileData.webIDEService.businessRuleName || ''}（${bizRuleCode()}）`,
+          `目标类: ${className}.java`,
+          `文件: ${file.name}`,
+          `代码: ${before.length} 字符 → ${text.length} 字符`
+        ],
+        note: '上传会整体替换编辑器代码，平台会自动保存草稿（无需点保存）；生效仍需点击「发布」。',
+        okText: '确认上传'
+      });
+      if (!confirmed) return;
+
+      // 编辑器 EOL 多为 CRLF：先按模型口径归一换行，写入后校验才可比
+      const eol = model.getEOL && model.getEOL() === '\r\n' ? '\r\n' : '\n';
+      const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').join(eol);
+      // 编辑器会自动去掉行尾空白，比对口径与之对齐（否则纯换行差异会误报）
+      const norm = (s) => s.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n');
+
+      // applyEdits 触发平台自己的 change 监听 -> scriptBuffer 更新 + 自动保存（POST saveSourceCode）
+      model.applyEdits([{ range: model.getFullModelRange(), text: normalized }]);
+      const verifyWarn = norm(model.getValue()) === norm(normalized) ? '' : '（编辑器写入后校验存在细微差异，请核对编辑器内容）';
+
+      const compileErr = await compileRuleCode(vm, text);
+      if (compileErr) {
+        alert(`代码已写入并自动保存，但编译检查未通过：\n${compileErr}${verifyWarn}`);
+      } else {
+        alert('上传完成：代码已写入编辑器并自动保存草稿，点击「发布」生效。' + verifyWarn);
+      }
+    } catch (err) {
+      alert('上传失败：' + (err && err.message ? err.message : err));
+    } finally {
+      btn.style.opacity = '';
+    }
+  }
+
+  function ensureBizRuleButtons() {
+    if (!isBizRuleRoute()) return;
+    const operate = document.querySelector('.logic-designer-top-bar-operate');
+    if (!operate || operate.querySelector('[data-cp-java-export]')) return;
+    const visBtn = [...operate.querySelectorAll('button')].find(
+      (b) => (b.textContent || '').indexOf('可视化') !== -1
+    );
+    if (!visBtn) return; // 等顶栏渲染完成
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.java';
+    fileInput.style.display = 'none';
+
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.setAttribute('data-cp-java-import', '');
+    uploadBtn.className = 'btn ant-btn';
+    uploadBtn.style.marginRight = '8px';
+    uploadBtn.title = '上传业务规则 .java 源码，整体替换编辑器代码（平台自动保存草稿，生效需点「发布」）';
+    uploadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-upload1"></i> 上传';
+    uploadBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (file) importRuleCode(file, uploadBtn);
+    });
+
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.setAttribute('data-cp-java-export', '');
+    downloadBtn.className = 'btn ant-btn';
+    downloadBtn.style.marginRight = '8px';
+    downloadBtn.title = '下载当前业务规则 Java 源码 <类名>.java';
+    downloadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-download1"></i> 下载';
+    downloadBtn.addEventListener('click', () => exportRuleCode(downloadBtn));
+
+    operate.insertBefore(downloadBtn, visBtn);
+    operate.insertBefore(uploadBtn, downloadBtn);
+    operate.appendChild(fileInput);
+  }
+
+  function ensureAll() {
+    ensureButtons();
+    ensureBizRuleButtons();
+    fixDebugPanel();
+  }
+
+  ensureAll();
+  window.addEventListener('hashchange', ensureAll);
+  new MutationObserver(ensureAll).observe(document.documentElement, { childList: true, subtree: true });
 })();
