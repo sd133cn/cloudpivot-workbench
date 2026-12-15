@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         云枢表单模板导出 / 导入（本地 template.html）
+// @name         云枢设计器辅助：模板导出/导入 · 业务规则下载/上传
 // @namespace    cloudpivot-js-help
 // @version      0.8.3
 // @description  在云枢表单设计页导出含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html，并把 npm run build-import 产出的导入文件写回表单草稿；在业务规则在线开发页「可视化方式」左侧加 下载/上传 按钮，导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；修复业务规则编码页调试面板溢出（overflow 设为 auto）
