@@ -33,7 +33,7 @@ macOS：`brew install node`；Linux（Ubuntu/Debian）：`curl -fsSL https://deb
 
 ### 4. 安装篡改猴（Tampermonkey）+ 本地脚本（只装一个，两块服务都能用）
 
-`tampermonkey/cloudpivot-designer-tools.user.js` 一份脚本提供全部四个按钮：**表单设计页**「本地模板 / 导入模板」（服务第一部分 JS 二开），**业务规则在线开发页**「下载 / 上传」（服务第二部分 Java 二开）。三步：**装篡改猴插件 → 开启「允许用户脚本」→ 拖入本地脚本**。以 Edge 为例，完整图文教程见 [Edge浏览器安装篡改猴插件和添加脚本](https://blog.csdn.net/u010161190/article/details/171362696)。
+`tampermonkey/cloudpivot-designer-tools.user.js` 一份脚本提供全部四个按钮：**表单设计页**「下载 / 上传」（服务第一部分 JS 二开），**业务规则在线开发页**「下载 / 上传」（服务第二部分 Java 二开）。三步：**装篡改猴插件 → 开启「允许用户脚本」→ 拖入本地脚本**。以 Edge 为例，完整图文教程见 [Edge浏览器安装篡改猴插件和添加脚本](https://blog.csdn.net/u010161190/article/details/171362696)。
 
 **安装篡改猴插件**：Edge 右上角菜单 →「获取 Microsoft Edge 扩展」→ 搜索「篡改猴」→ 扩展详情页「安装」→「添加扩展」；把篡改猴固定到工具栏。
 
@@ -45,31 +45,31 @@ macOS：`brew install node`；Linux（Ubuntu/Debian）：`curl -fsSL https://deb
 
 # 第一部分：表单前端（HTML / CSS / JS）
 
-面向云枢表单「自定义 HTML」二开：本地维护 `src/custom.html/css/js` 三件套 + TypeScript 类型提示，改完复制到云枢编辑窗口或用「导入模板」写回。
+面向云枢表单「自定义 HTML」二开：本地维护 `src/custom.html/css/js` 三件套 + TypeScript 类型提示，改完复制到云枢编辑窗口或用「上传」写回。
 
 ## 快速开始
 
 1. **获取脚手架**：`git clone http://github.com/sd133cn/cloudpivot-js-help.git` → `cd cloudpivot-js-help` → `npm install`；
-2. **导出云枢模板**：在云枢平台设计表单后，到表单设计页点「**本地模板**」，得到 `template-<表单编码>-YYMMDD_HHmmss.html`，复制为项目根目录的 `template.html`。云枢自带的「导出」按钮只导出控件 HTML，表单里已写的 CSS / JS / 自定义 HTML 会被丢掉，请核对产物里 `<style>` 与 `<script id="customScript">` 是否为真实内容。![云枢导出HTML模板位置示意](assets/cloudpivot-export-html.png)
+2. **导出云枢模板**：在云枢平台设计表单后，到表单设计页点「**下载**」，得到 `template-<表单编码>-YYMMDD_HHmmss.html`，复制为项目根目录的 `template.html`。云枢自带的「导出」按钮只导出控件 HTML，表单里已写的 CSS / JS / 自定义 HTML 会被丢掉，请核对产物里 `<style>` 与 `<script id="customScript">` 是否为真实内容。![云枢导出HTML模板位置示意](assets/cloudpivot-export-html.png)
 3. **生成类型定义**：`npm run extract`（也可直接解析导出文件 `npm run extract -- <文件>`）生成 `src/custom.html`、`src/custom.css`、`src/custom.js`（checkJs 提供类型补全）、`src/custom-types.d.ts`。
 
 ## 浏览器脚本：云枢导入 / 导出
 
-云枢自带的「导出」按钮只产出控件 HTML；`tampermonkey/cloudpivot-designer-tools.user.js` 补上这一段，在表单设计页工具条上加「本地模板」和「导入模板」两个按钮（路由形如 `/admin/#/apps/model/{应用编码}/{模型编码}/form-design/{表单编码}`）。装好脚本后打开任意表单的设计页，云枢自带「导出」图标左边会多出两个：
+云枢自带的「导出」按钮只产出控件 HTML；`tampermonkey/cloudpivot-designer-tools.user.js` 补上这一段，在表单设计页工具条上加「下载」和「上传」两个按钮（路由形如 `/admin/#/apps/model/{应用编码}/{模型编码}/form-design/{表单编码}`）。装好脚本后打开任意表单的设计页，云枢自带「导出」图标左边会多出两个：
 
 ```
-…  ⬆ 导入模板   ⬇ 本地模板   ⬇ 导出（云枢自带） …
+…  ⬆ 上传   ⬇ 下载   ⬇ 导出（云枢自带） …
 ```
 
-![表单设计页工具条上的「导入模板」「本地模板」按钮](assets/cloudpivot-toolbar-buttons.png)
+![表单设计页工具条上的「上传」「下载」按钮](assets/cloudpivot-toolbar-buttons.png)
 
-### ⬇ 本地模板（导出到本地）
+### ⬇ 下载（导出到本地）
 
 点一下即下载 `template-<表单编码>-YYMMDD_HHmmss.html`，控件部分与云枢自带导出一致，另外补齐：`<style>` 当前 CSS、`<script id="customScript">` 当前 JS、`<!--html配置-->` 之后的自定义 HTML 区域、`<body>` 后一行 `<!--cloudpivot-form-code:表单编码-->`（供 `npm run build-import` 命名）。拿到文件后覆盖 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- template-xxx.html`。
 
-### ⬆ 导入模板（从本地写回云枢）
+### ⬆ 上传（从本地写回云枢）
 
-先 `npm run build-import` 产出 `dist/template-<表单编码>-import.html`（表单编码取自标记；旧导出文件没有这行标记时用 `npm run build-import -- --code=MDL202611214110` 手动指定）。点「导入模板」选中该文件，脚本会：自动切「在线开发」视图等内容稳定 → 用平台解析器拆出 HTML/CSS/JS 更新控件树与 `elements` → 弹确认框显示表单编码核对与导入前后对比 → **编码对不上时确认框顶部红字警告、按钮置灰** → 取消或解析失败回滚。
+先 `npm run build-import` 产出 `dist/template-<表单编码>-import.html`（表单编码取自标记；旧导出文件没有这行标记时用 `npm run build-import -- --code=MDL202611214110` 手动指定）。点「上传」选中该文件，脚本会：自动切「在线开发」视图等内容稳定 → 用平台解析器拆出 HTML/CSS/JS 更新控件树与 `elements` → 弹确认框显示表单编码核对与导入前后对比 → **编码对不上时确认框顶部红字警告、按钮置灰** → 取消或解析失败回滚。
 
 ![导入确认框：表单编码核对 + HTML/CSS/JS 大小对比](assets/cloudpivot-import-dialog.png)
 
@@ -96,15 +96,15 @@ AI 工具自动载入根 `AGENTS.md` 并按其中指引加载 `cloudpivot-form-d
 
 ```
 首次使用：npm install → 导出模板覆盖 template.html → npm run extract → 编辑 src/ → npm run build-import
-模板更新后：点「本地模板」导出覆盖 template.html → npm run extract（会覆盖 src/！已改代码先备份）
+模板更新后：点「下载」导出覆盖 template.html → npm run extract（会覆盖 src/！已改代码先备份）
 只改类型：手动编辑 src/custom.html 加控件 → npm run refresh-types（保留 custom.js/css 用户代码）
 ```
 
-回传云枢两种方式任选：① 三份文件分别复制（`custom.html`/`custom.css`/`custom.js` → 对应编辑窗口，纯 JS 无需编译）；② `npm run build-import` 产出导入用单文件后用「导入模板」写回（核对后手动点「保存」）。导入产物已知损失（布局/权限/数据规则等非 `data-*` 元数据无法表达、自定义 HTML 控件 key 会重新生成）见 `AGENTS.md`「两种回传方式」。
+回传云枢两种方式任选：① 三份文件分别复制（`custom.html`/`custom.css`/`custom.js` → 对应编辑窗口，纯 JS 无需编译）；② `npm run build-import` 产出导入用单文件后用「上传」写回（核对后手动点「保存」）。导入产物已知损失（布局/权限/数据规则等非 `data-*` 元数据无法表达、自定义 HTML 控件 key 会重新生成）见 `AGENTS.md`「两种回传方式」。
 
 ## 添加新控件
 
-- **方式一（完整更新）**：平台加控件 → 点「本地模板」导出覆盖 `template.html` → `npm run extract`。⚠️ 会覆盖所有 src/ 文件，已有代码先备份。
+- **方式一（完整更新）**：平台加控件 → 点「下载」导出覆盖 `template.html` → `npm run extract`。⚠️ 会覆盖所有 src/ 文件，已有代码先备份。
 - **方式二（仅更新类型，推荐）**：手动编辑 `src/custom.html` 按格式加控件（`<a-text>`、`<a-number>`、`<a-radio>`、`<a-user-selector>`、`<a-sheet><a-columns>…` 模板见旧 README 沿革与 skill `cloudpivot-form-dev` → `references/controls-html.md`）→ `npm run refresh-types`。
 
 ---
@@ -202,7 +202,7 @@ cloudpivot-js-help/
 - 控件 key 从哪里获取？平台导出 HTML 后 `npm run extract`，`custom.js` 头部列出所有可用控件。
 - TS 报错找不到类型？确保已运行 `npm run extract` / `refresh-types`；VSCode 可能需要重启。
 - 如何保留已写代码？用 `refresh-types`（只更新类型），或 `extract` 前备份 `custom.js`。
-- 「导入模板」后控件 key 变了？平台会给自定义 HTML 控件重新生成 key（`Html1`、`Html2`…），云枢控件 key 不受影响；跨表单套用导入产物不允许，确认框的编码核对就是拦这个。
+- 「上传」后控件 key 变了？平台会给自定义 HTML 控件重新生成 key（`Html1`、`Html2`…），云枢控件 key 不受影响；跨表单套用导入产物不允许，确认框的编码核对就是拦这个。
 - 支持 IE？`onRendered` 中不要用箭头函数，用 `function` 语法，通过 `window.h3form` 获取控件（详见 `AGENTS.md` 约束 8）。
 
 **业务规则 Java**
