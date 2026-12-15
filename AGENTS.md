@@ -212,7 +212,7 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
 | `npm run dev` | 类型检查监听 | 不修改文件 |
 | `npm run check-java` | 业务规则 Java 语法编译校验（退出码 0=通过） | 调 `java/scripts/check.ps1`，编译 apigen+src+samples，产物写入 `java/out/`（不入库） |
 
-**`template.html` 的来源**：云枢平台自带的「导出」按钮只产出控件 HTML，`<style>` 与 `<script id="customScript">` 是硬编码默认值、自定义 HTML 区域没有插槽，即平台导出会丢掉表单里已写的自定义 CSS/JS/HTML。装 `scripts/cloudpivot-template-export.user.js`（油猴）后，表单设计页工具条「导出」图标左边会出现「本地模板」按钮，点一下产出带这三块内容的 `template-<表单编码>-YYMMDD_HHmmss.html`（表单编码取自路由里的 `form-design/{表单编码}`），把它复制为根目录的 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- <导出文件路径>`。
+**`template.html` 的来源**：云枢平台自带的「导出」按钮只产出控件 HTML，`<style>` 与 `<script id="customScript">` 是硬编码默认值、自定义 HTML 区域没有插槽，即平台导出会丢掉表单里已写的自定义 CSS/JS/HTML。装 `tampermonkey/cloudpivot-template-export.user.js`（油猴；单独目录与工程运行脚本区分，用户手动拖进浏览器）后，表单设计页工具条「导出」图标左边会出现「本地模板」按钮，点一下产出带这三块内容的 `template-<表单编码>-YYMMDD_HHmmss.html`（表单编码取自路由里的 `form-design/{表单编码}`），把它复制为根目录的 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- <导出文件路径>`。
 
 导出文件在 `<body>` 后写入一行 `<!--cloudpivot-form-code:表单编码-->`，`npm run build-import` 靠它给导入产物命名。旧导出文件没有这行时，用 `npm run build-import -- --code=MDL202611214110` 手动指定，否则文件名里是 `unknown`。
 

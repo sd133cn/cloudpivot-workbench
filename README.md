@@ -33,13 +33,13 @@ macOS：`brew install node`；Linux（Ubuntu/Debian）：`curl -fsSL https://deb
 
 ### 4. 安装篡改猴（Tampermonkey）+ 本地脚本（只装一个，两块服务都能用）
 
-`scripts/cloudpivot-template-export.user.js` 一份脚本提供全部四个按钮：**表单设计页**「本地模板 / 导入模板」（服务第一部分 JS 二开），**业务规则在线开发页**「下载 / 上传」（服务第二部分 Java 二开）。三步：**装篡改猴插件 → 开启「允许用户脚本」→ 拖入本地脚本**。以 Edge 为例，完整图文教程见 [Edge浏览器安装篡改猴插件和添加脚本](https://blog.csdn.net/u010161190/article/details/171362696)。
+`tampermonkey/cloudpivot-template-export.user.js` 一份脚本提供全部四个按钮：**表单设计页**「本地模板 / 导入模板」（服务第一部分 JS 二开），**业务规则在线开发页**「下载 / 上传」（服务第二部分 Java 二开）。三步：**装篡改猴插件 → 开启「允许用户脚本」→ 拖入本地脚本**。以 Edge 为例，完整图文教程见 [Edge浏览器安装篡改猴插件和添加脚本](https://blog.csdn.net/u010161190/article/details/171362696)。
 
 **安装篡改猴插件**：Edge 右上角菜单 →「获取 Microsoft Edge 扩展」→ 搜索「篡改猴」→ 扩展详情页「安装」→「添加扩展」；把篡改猴固定到工具栏。
 
 **开启「允许用户脚本」**（Edge / Chrome 新版篡改猴是 MV3 扩展，不开这个开关脚本不会注入页面）：`edge://extensions/` → 篡改猴「详细信息」→ 勾选**「允许用户脚本」**（需要无痕/InPrivate 里也用脚本的，同时勾选「在 InPrivate 中允许」）。这一步是装完后「按钮不出现」的最常见原因，勾完刷新云枢页面即可；Firefox 的篡改猴没有这个开关。
 
-**添加本地脚本**：篡改猴图标 →「管理面板」→ 把 `scripts/cloudpivot-template-export.user.js` 从资源管理器拖进面板 → 点「安装」；回到管理面板确认开关启用。Chrome / Edge / Firefox 入口一致。
+**添加本地脚本**：篡改猴图标 →「管理面板」→ 把 `tampermonkey/cloudpivot-template-export.user.js` 从资源管理器拖进面板 → 点「安装」；回到管理面板确认开关启用。Chrome / Edge / Firefox 入口一致。
 
 ---
 
@@ -55,7 +55,7 @@ macOS：`brew install node`；Linux（Ubuntu/Debian）：`curl -fsSL https://deb
 
 ## 浏览器脚本：云枢导入 / 导出
 
-云枢自带的「导出」按钮只产出控件 HTML；`scripts/cloudpivot-template-export.user.js` 补上这一段，在表单设计页工具条上加「本地模板」和「导入模板」两个按钮（路由形如 `/admin/#/apps/model/{应用编码}/{模型编码}/form-design/{表单编码}`）。装好脚本后打开任意表单的设计页，云枢自带「导出」图标左边会多出两个：
+云枢自带的「导出」按钮只产出控件 HTML；`tampermonkey/cloudpivot-template-export.user.js` 补上这一段，在表单设计页工具条上加「本地模板」和「导入模板」两个按钮（路由形如 `/admin/#/apps/model/{应用编码}/{模型编码}/form-design/{表单编码}`）。装好脚本后打开任意表单的设计页，云枢自带「导出」图标左边会多出两个：
 
 ```
 …  ⬆ 导入模板   ⬇ 本地模板   ⬇ 导出（云枢自带） …
@@ -166,8 +166,9 @@ cloudpivot-js-help/
 │   ├── out/                #   编译产物（不入库）
 │   └── .project/.classpath/.settings/.vscode  # JDT 工程文件（勿删）
 ├── scripts/
-│   ├── extract.mjs / refresh-types.mjs / build-import.mjs / validate-webapi.mjs   # 前端脚本
-│   └── cloudpivot-template-export.user.js      # 篡改猴脚本（前端+业务规则按钮一份全有）
+ │   └── extract.mjs / refresh-types.mjs / build-import.mjs / validate-webapi.mjs   # 前端运行脚本（npm run 走这些）
+ ├── tampermonkey/
+ │   └── cloudpivot-template-export.user.js      # 篡改猴用户脚本——手动拖进浏览器安装，非工程运行脚本（前端+业务规则按钮一份全有）
 ├── .agents/skills/
 │   ├── cloudpivot-form-dev/      # 前端二开 skill
 │   └── cloudpivot-bizrule-java/  # 业务规则 skill（含 init.ps1、assets/scaffold/ 对外安装物料）
