@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         云枢设计器辅助：模板导出/导入 · 业务规则下载/上传
 // @namespace    cloudpivot-js-help
-// @version      0.8.3
-// @description  在云枢表单设计页导出含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html，并把 npm run build-import 产出的导入文件写回表单草稿；在业务规则在线开发页「可视化方式」左侧加 下载/上传 按钮，导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；修复业务规则编码页调试面板溢出（overflow 设为 auto）
+// @version      0.8.4
+// @description  表单设计页工具条与业务规则在线开发页都加同款带边框「⬇ 下载 / ⬆ 上传」按钮：表单页下载含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html、上传 npm run build-import 产物写回表单草稿；规则页导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；另修复业务规则编码页调试面板溢出（overflow 设为 auto）
 // @match        *://*/admin/*
 // @run-at       document-idle
 // @noframes
@@ -356,29 +356,34 @@
     fileInput.accept = '.html,.htm';
     fileInput.style.display = 'none';
 
-    const importSpan = document.createElement('span');
-    importSpan.setAttribute('data-cp-local-import', '');
-    importSpan.title = '导入 dist/template-<表单编码>-import.html（更新 HTML/CSS/JS 草稿，保存仍需手动点击）';
-    importSpan.style.cssText = 'margin-right:12px;cursor:pointer;';
-    importSpan.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-upload1"></i> 导入模板';
-    importSpan.addEventListener('click', () => fileInput.click());
+    // 与业务规则侧「下载/上传」同款式：带边框 ant 按钮、同一间距与图标，两页观感一致
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.setAttribute('data-cp-local-import', '');
+    uploadBtn.className = 'btn ant-btn';
+    uploadBtn.style.marginRight = '8px';
+    uploadBtn.title = '导入 dist/template-<表单编码>-import.html（更新 HTML/CSS/JS 草稿，保存仍需手动点击）';
+    uploadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-upload1"></i> 上传';
+    uploadBtn.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', (ev) => {
       const file = ev.target.files && ev.target.files[0];
       ev.target.value = '';
-      if (file) importTemplate(file, importSpan);
+      if (file) importTemplate(file, uploadBtn);
     });
 
-    const exportSpan = document.createElement('span');
-    exportSpan.setAttribute('data-cp-local-export', '');
-    exportSpan.title = '导出 template-<表单编码>-YYMMDD_HHmmss.html（含自定义 HTML/CSS/JS，供本地 npm run extract）';
-    exportSpan.style.cssText = 'margin-right:12px;cursor:pointer;';
-    exportSpan.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-download1"></i> 本地模板';
-    exportSpan.addEventListener('click', () => exportTemplate(exportSpan));
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.setAttribute('data-cp-local-export', '');
+    downloadBtn.className = 'btn ant-btn';
+    downloadBtn.style.marginRight = '8px';
+    downloadBtn.title = '导出 template-<表单编码>-YYMMDD_HHmmss.html（含自定义 HTML/CSS/JS，供本地 npm run extract）';
+    downloadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-download1"></i> 下载';
+    downloadBtn.addEventListener('click', () => exportTemplate(downloadBtn));
 
     const anchor = exportAnchor(box);
-    box.insertBefore(exportSpan, anchor);
-    box.insertBefore(importSpan, exportSpan);
+    box.insertBefore(downloadBtn, anchor);
+    box.insertBefore(uploadBtn, downloadBtn);
     box.appendChild(fileInput);
   }
 

@@ -212,11 +212,11 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
 | `npm run dev` | 类型检查监听 | 不修改文件 |
 | `npm run check-java` | 业务规则 Java 语法编译校验（退出码 0=通过） | 调 `java/scripts/check.ps1`，编译 apigen+src+samples，产物写入 `java/out/`（不入库） |
 
-**`template.html` 的来源**：云枢平台自带的「导出」按钮只产出控件 HTML，`<style>` 与 `<script id="customScript">` 是硬编码默认值、自定义 HTML 区域没有插槽，即平台导出会丢掉表单里已写的自定义 CSS/JS/HTML。装 `tampermonkey/cloudpivot-designer-tools.user.js`（油猴；单独目录与工程运行脚本区分，用户手动拖进浏览器）后，表单设计页工具条「导出」图标左边会出现「本地模板」按钮，点一下产出带这三块内容的 `template-<表单编码>-YYMMDD_HHmmss.html`（表单编码取自路由里的 `form-design/{表单编码}`），把它复制为根目录的 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- <导出文件路径>`。
+**`template.html` 的来源**：云枢平台自带的「导出」按钮只产出控件 HTML，`<style>` 与 `<script id="customScript">` 是硬编码默认值、自定义 HTML 区域没有插槽，即平台导出会丢掉表单里已写的自定义 CSS/JS/HTML。装 `tampermonkey/cloudpivot-designer-tools.user.js`（油猴；单独目录与工程运行脚本区分，用户手动拖进浏览器）后，表单设计页工具条「导出」图标左边会出现「下载」按钮，点一下产出带这三块内容的 `template-<表单编码>-YYMMDD_HHmmss.html`（表单编码取自路由里的 `form-design/{表单编码}`），把它复制为根目录的 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- <导出文件路径>`。
 
 导出文件在 `<body>` 后写入一行 `<!--cloudpivot-form-code:表单编码-->`，`npm run build-import` 靠它给导入产物命名。旧导出文件没有这行时，用 `npm run build-import -- --code=MDL202611214110` 手动指定，否则文件名里是 `unknown`。
 
-同一脚本在「本地模板」左边还有「导入模板」按钮：点击弹出文件选择框，选 `dist/template-<表单编码>-import.html`，脚本会切到「在线开发」、用平台自己的 `getCodes` 拆出 HTML/CSS/JS、弹确认框显示文件表单编码与三块内容大小，**文件编码与当前页面路由里的编码对不上（或文件没有编码标记）时确认框顶部显示红色警告**，确认后调用平台解析器更新控件树与 `elements`。**导入只改草稿状态，保存与发布仍由人点击**；取消或解析失败会回滚编辑器内容。
+同一脚本在「下载」左边还有「上传」按钮：点击弹出文件选择框，选 `dist/template-<表单编码>-import.html`，脚本会切到「在线开发」、用平台自己的 `getCodes` 拆出 HTML/CSS/JS、弹确认框显示文件表单编码与三块内容大小，**文件编码与当前页面路由里的编码对不上（或文件没有编码标记）时确认框顶部显示红色警告**，确认后调用平台解析器更新控件树与 `elements`。**导入只改草稿状态，保存与发布仍由人点击**；取消或解析失败会回滚编辑器内容。
 
 **典型工作流**：
 
@@ -318,7 +318,7 @@ assets/          # README 截图（云枢界面示意，英文文件名）
 - `custom.css` → 云枢 CSS 编辑窗口
 - `custom.js` → 云枢 JS 编辑窗口
 
-**导入合并文件**：`npm run build-import` 产出 `dist/template-<表单编码>-import.html`，用油猴脚本的「导入模板」按钮（或云枢「在线开发」视图）一次导入 HTML/JS/CSS。
+**导入合并文件**：`npm run build-import` 产出 `dist/template-<表单编码>-import.html`，用油猴脚本的「上传」按钮（或云枢「在线开发」视图）一次导入 HTML/JS/CSS。
 
 导入产物的边界与云枢解析器一致，因此有已知损失：表单级布局/边框模式、权限、数据规则、模型字段完整定义、`history-opt-*` 等非 `data-*` 元数据无法由 HTML 表达；自定义 HTML 控件的 key 会被平台重新生成为 `Html1`、`Html2`……**导入产物只用于同一表单，不要跨模型套用；导入只更新草稿，保存与发布由人点击。**
 
