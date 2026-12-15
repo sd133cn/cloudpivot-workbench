@@ -15,7 +15,7 @@ description: 在本地编写云枢（Cloudpivot）业务规则 Java 代码（Bas
 pwsh .agents/skills/cloudpivot-bizrule-java/scripts/init.ps1
 ```
 
-- 规则代码写在 `src/<类名>.java`：平台「下载」的文件直接放 `src/` 就地修改（文件名 = public 类名，check.ps1 校验）。从零编写时在 `src/` 新建 `<类名>.java`（类名按平台口径 `[表单编码][业务规则编码]Handler`）。参考示例在 `samples/`。
+- 规则代码写在 `src/` 下、**按包目录摆放**（目录=包名，平台下载/上传即按此对齐）：如本仓库的示例规则在 `src/com/authine/cloudpivot/engine/service/bizrule/handler/<类名>.java`，拼写 `hander` 的示例在 `samples/` 对应包目录下。文件名 = public 类名（check.ps1 校验），不要压平到 `src/` 根、不要改名。从零编写同样放进包目录（类名按平台口径 `[表单编码][业务规则编码]Handler`）。参考示例 `samples/`。
 - 一次只编写一条规则：主入口同一时刻只承载一条规则，编译通过即交付；用户粘回下一条前不要叠加新需求进同一文件。
 - 校验：`pwsh scripts/check.ps1`，**退出码 0 才算完成**；非 0 按 `out/compile.log` 逐条修复后重跑。
 
