@@ -95,17 +95,21 @@ AI 工具自动载入根 `AGENTS.md` 并按其中指引加载 `cloudpivot-form-d
 ## 开发流程与回传
 
 ```
-首次使用：npm install → 导出模板覆盖 template.html → npm run extract → 编辑 src/ → npm run build-import
-模板更新后：点「下载」导出覆盖 template.html → npm run extract（会覆盖 src/！已改代码先备份）
-只改类型：手动编辑 src/custom.html 加控件 → npm run refresh-types（保留 custom.js/css 用户代码）
+首次使用：npm install → 篡改猴「下载」模板覆盖 template.html → npm run extract → 编辑 src/
+本地改完：npm run build-import → 表单设计页「上传」→ 保存（发布按各自流程）
 ```
 
-回传云枢两种方式任选：① 三份文件分别复制（`custom.html`/`custom.css`/`custom.js` → 对应编辑窗口，纯 JS 无需编译）；② `npm run build-import` 产出导入用单文件后用「上传」写回（核对后手动点「保存」）。导入产物已知损失（布局/权限/数据规则等非 `data-*` 元数据无法表达、自定义 HTML 控件 key 会重新生成）见 `AGENTS.md`「两种回传方式」。
+上传产物只用于同一表单，不要跨模型套用；已知损失（布局/权限/数据规则等非 `data-*` 元数据、自定义 HTML 控件 key 重新生成）见 `AGENTS.md`「回传方式」。
 
-## 添加新控件
+## 修改控件 / 在线编辑器的改动回流
 
-- **方式一（完整更新）**：平台加控件 → 点「下载」导出覆盖 `template.html` → `npm run extract`。⚠️ 会覆盖所有 src/ 文件，已有代码先备份。
-- **方式二（仅更新类型，推荐）**：手动编辑 `src/custom.html` 按格式加控件（`<a-text>`、`<a-number>`、`<a-radio>`、`<a-user-selector>`、`<a-sheet><a-columns>…` 模板见旧 README 沿革与 skill `cloudpivot-form-dev` → `references/controls-html.md`）→ `npm run refresh-types`。
+控件增删、控件属性/选项调整，统一走「暂停本地 → 上传本地最新 → 云枢在线编辑器手改 → 下载回本地」：
+
+1. **暂停本地开发**（期间不改 `src/`）；本地已有代码先 `npm run build-import` →「上传」，让云枢拿到最新状态；
+2. 云枢表单设计页**手动改控件**（添加控件、改属性/选项）→ 点「保存」（发布按各自流程）；
+3. 表单设计页点篡改猴「**下载**」→ 覆盖根目录 `template.html` → `npm run extract` → 恢复本地开发。
+
+本地与云端只以「下载/上传」闭环保持同步，不留「云端改过、本地不知道」的分叉，也不再需要往「htmlConfig / cssConfig / customScript」三个临时粘贴口塞代码。
 
 ---
 

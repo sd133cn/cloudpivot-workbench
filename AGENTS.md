@@ -10,7 +10,7 @@
 
 **输出产物**：
 
-- 开发用 3 个文件（`src/custom.html`、`src/custom.css`、`src/custom.js`），可分别复制到云枢平台的对应编辑窗口；
+- 开发用 3 个文件（`src/custom.html`、`src/custom.css`、`src/custom.js`），回传云枢统一经 `build-import` 合并 + 篡改猴「上传」；
 - 导入用 1 个文件（`dist/template-<表单编码>-import.html`），由 `npm run build-import` 合并生成，用于在云枢「在线开发」视图一次导入。
 
 ---
@@ -42,9 +42,7 @@
 3. 在 `src/custom.html` 里增改控件。**绝不修改 `template.html`。**
 4. `npm run refresh-types` — 按新控件更新类型定义，保留 `custom.js` / `custom.css` 里的用户代码。
 5. 编辑 `src/custom.js` 写业务逻辑、`src/custom.css` 加样式（先加载 `cloudpivot-form-dev`）。
-6. 回传云枢，两种方式任选其一：
-   - 三份文件分别复制到云枢对应编辑窗口：`custom.html` → HTML，`custom.css` → CSS，`custom.js` → JS；
-   - `npm run build-import` 生成 `dist/template-<表单编码>-import.html`，在「在线开发」视图一次导入（导入只更新草稿状态，仍需手动点「保存」）。
+6. 回传云枢：`npm run build-import` → 表单设计页篡改猴「上传」选该文件（导入只更新草稿，仍需手动点「保存」）。
 
 `template.html` 只读；`src/custom.html` 是二次开发工作区；`npm run refresh-types` 不会覆盖用户代码。
 
@@ -228,16 +226,18 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
   4. npm run dev              # 开启类型检查
 
 模板更新后：
-  1. 覆盖 template.html       # 从云枢平台导出新模板
+  1. 篡改猴「下载」得到新模板，覆盖 template.html
   2. npm run extract          # 重新生成（会覆盖 custom.js/css！）
 
-如果已编辑 custom.js/css，只更新类型：
-  1. 编辑 src/custom.html     # 手动添加新控件
-  2. npm run refresh-types    # 更新类型，保留用户代码
+在线编辑器加/改控件（增删控件、调属性/选项）：
+  1. 暂停本地开发（不改 src/）
+  2. 本地先 build-import →「上传」同步最新
+  3. 云枢设计页手改控件 → 保存
+  4. 篡改猴「下载」→ 覆盖 template.html → npm run extract → 恢复本地开发
 
 改完要整体回传云枢：
   1. npm run build-import     # 生成 dist/template-<表单编码>-import.html
-  2. 云枢表单设计页切到「在线开发」，用该文件导入
+  2. 表单设计页篡改猴「上传」选该文件
   3. 核对无误后手动点击「保存」（发布仍需自行点击）
 ```
 
@@ -247,11 +247,11 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
 
 **由 `npm run extract` 生成**：
 
-| 文件 | 说明 | 复制到云枢 |
+| 文件 | 说明 | 与云枢的关系 |
 |------|------|-----------|
-| `src/custom.html` | HTML 模板片段 | HTML 编辑窗口 |
-| `src/custom.css` | CSS 样式 | CSS 编辑窗口 |
-| `src/custom.js` | JavaScript 代码（含类型提示注释） | 直接复制到 JS 编辑窗口 |
+| `src/custom.html` | HTML 模板片段 | 经 build-import 合并后「上传」 |
+| `src/custom.css` | CSS 样式 | 同上 |
+| `src/custom.js` | JavaScript 代码（含类型提示注释） | 同上 |
 | `src/custom-types.d.ts` | 类型定义（仅开发时使用） | - |
 
 **由 `npm run build-import` 生成**（`dist/` 已在 `.gitignore` 中，不入库）：
@@ -311,14 +311,9 @@ assets/          # README 截图（云枢界面示意，英文文件名）
 
 ---
 
-## 两种回传方式
+## 回传方式
 
-**手动复制三份文件**（无需编译）：
-- `custom.html` → 云枢 HTML 编辑窗口
-- `custom.css` → 云枢 CSS 编辑窗口
-- `custom.js` → 云枢 JS 编辑窗口
-
-**导入合并文件**：`npm run build-import` 产出 `dist/template-<表单编码>-import.html`，用油猴脚本的「上传」按钮（或云枢「在线开发」视图）一次导入 HTML/JS/CSS。
+**统一走 build-import → 篡改猴「上传」**：`npm run build-import` 产出 `dist/template-<表单编码>-import.html`，表单设计页「上传」选该文件（云枢「在线开发」视图亦可）。旧的「三份文件分别复制到编辑窗口」临时粘贴流程已废弃（按钮/上传闭环已覆盖）。
 
 导入产物的边界与云枢解析器一致，因此有已知损失：表单级布局/边框模式、权限、数据规则、模型字段完整定义、`history-opt-*` 等非 `data-*` 元数据无法由 HTML 表达；自定义 HTML 控件的 key 会被平台重新生成为 `Html1`、`Html2`……**导入产物只用于同一表单，不要跨模型套用；导入只更新草稿，保存与发布由人点击。**
 
