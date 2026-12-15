@@ -9,7 +9,5 @@
     ],
     "java.configuration.updateBuildConfiguration": "disabled",
     // apigen/ = 官方 javadoc 生成的 API 树（node scripts/apigen/generate.mjs），取代手写 stubs/ 做补全与编译
-    "java.project.sourcePaths": ["src", "samples", "apigen"],
-    // 关闭「declared package does not match expected package」误报（规则文件平铺在 src/ 根，见该文件内注释）
-    "java.settings.url": ".vscode/java-settings.prefs"
+    "java.project.sourcePaths": ["src", "samples", "apigen"]
 }
