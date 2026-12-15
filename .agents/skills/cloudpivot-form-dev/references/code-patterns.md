@@ -4,6 +4,32 @@
 纯 JavaScript 语法，内容直接复制进云枢 JS 编辑窗口。约束规则的唯一出处是仓库根 `AGENTS.md`；
 更完整的官方说明见仓库 `docs/form-api/`。
 
+## 写进本仓库 `src/custom.js` 前：编译口径
+
+本文件的片段是**云枢平台 JS 编辑窗口**的口径——那里 `form` 是平台全局、回调里的 `this` 由平台注入。本仓库的 `src/custom.js` 会被 tsc 检查，原样贴过去必然编译失败：
+
+- 裸写 `form.on(...)` → `TS2304: Cannot find name 'form'`
+- 回调写成 `function () { var form = this; }` → `TS2683: 'this' implicitly has type 'any'`
+
+- `/** ... */` 块注释的说明文字里出现 `@this` / `@param` 等 `@` 开头的词 → tsc 按 JSDoc 标签解析，`@this` 后必须紧跟 `{类型}`，否则报 `TS1110: Type expected` 或 `TS1127: Invalid character`，**报错列号就落在 `@` 那个词后面的第一个字符**（常是中文标点或 `/`）。说明性文字一律用 `//` 行注释，别塞进 `/** */`；确需标注就严格写 `/** @this {any} */`，中间不留空格以外的东西。
+
+因此：
+
+1. **落笔前先读现有 `src/custom.js`**，照抄它已有的入口写法：`form` 实例从哪来、回调里 `this` 怎么标注、有没有既有的包装层。不要自己新造 IIFE 或全局变量把平台入口挡在外面。
+2. 仓库里没有先例时，用 JSDoc 把全局和 `this` 显式标注出来，不要靠裸标识符：
+
+```javascript
+var w = /** @type {any} */ (window);
+var form = w.form;                        // 平台注入的表单实例
+
+form.on('onRendered', /** @this {any} */ function (data) {
+    var formInst = this;                  // 有 @this 标注才不会报 TS2683
+    // ...
+});
+```
+
+3. 交付前跑一次仓库的构建/类型检查。报 `TS2304`/`TS2683` 一律按「照抄了平台窗口口径」处理——改入口写法，不要用 `declare` / `@ts-ignore` 把报错压下去，更不要去改业务逻辑绕开它。
+
 ## 生命周期事件
 
 > `form.on(事件, 处理函数, 'cover')` 的第三个参数：官方文档统一带 `'cover'` 但从未解释语义，照抄官方写法统一带上，不要省略。

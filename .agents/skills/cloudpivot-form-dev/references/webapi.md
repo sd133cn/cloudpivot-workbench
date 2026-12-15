@@ -146,3 +146,16 @@ axios.post('/api/runtime/query/listSkipQueryList', body).then(function (res) {
 - `replayToken`（重放验证码）在新增/保存/发起里都是可选项，一般不传。
 - 本导出**没有**：附件上传、子表单独读写端点——需要时找平台方要更高版本的 OpenWebAPI 文档，别猜路径。
 - 本语料也**不是**第三方对接文档（外部系统对接是平台另一套开放接口，鉴权模型不同），别按本文件的端点和鉴权去写外部集成——外部集成走 skill `cloudpivot-openapi`（请求体形状与这里不同，照抄会翻车）。
+
+## 控件 key 拿不到时：一个常量 + TODO，不要写探测代码
+
+任务没给 `src/custom.html`、或环境不允许读文件时，**不要**写运行时探测：遍历 `Object.keys(formInst)` 按显示名匹配、`querySelectorAll('[data-name]')` 反查、候选 key 数组逐个试、`normalizeText` 之类模糊匹配工具。这些代码在平台上取不到正确控件，还会把真正的业务逻辑淹没，一律打回。
+
+正确做法：文件顶部一个 key 常量 + 一行 TODO，业务代码只认这个常量。
+
+```javascript
+// TODO: 换成 src/custom.html 里该控件的真实 key
+var TOKEN_KEY = 'ShortTextXXXXXXXXXXXX';
+```
+
+同时不要堆需求没要求的兜底：`isBlank` / `toText` / `formatDate` / 多层 `try` / 「找不到就 `console.warn` 后放行」。需求说什么就实现什么，取不到值让它显式失败，别静默降级。

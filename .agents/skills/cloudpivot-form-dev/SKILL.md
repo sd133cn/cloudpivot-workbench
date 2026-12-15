@@ -19,6 +19,8 @@ description: 云枢（CloudPivot）低代码表单二开写法：写或改 src/c
    - 参考未覆盖、或拿不准 API 的属性与语义 → 按下方「API 原文路由」查原文
 4. 落笔后逐条对照 `AGENTS.md`「关键约束」自查，有一条不过就改掉再交付。
 
+5. 写 `src/custom.js` 时注意：本 skill 与 references 里的 `form.on(...)` 片段是**云枢平台 JS 窗口**口径；本仓库该文件受 tsc 检查，裸 `form` / 裸 `this` 会编译报 `TS2304` / `TS2683`——先读现有 `src/custom.js` 照抄它的入口与 `this` 标注写法 → `references/code-patterns.md`「写进本仓库 `src/custom.js` 前：编译口径」
+
 ## 决策表
 
 | 要做的事                                                                                  | 用什么                                                                                                                                                                           |
