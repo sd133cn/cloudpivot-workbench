@@ -1,6 +1,6 @@
 eclipse.preferences.version=1
-# 规则文件按平台口径平铺在 src/ 根（文件名=类名），与 JDT「包名必须匹配目录」冲突，
-# 属固定误报（javac/平台均不校验目录结构，平台编译口径就是平铺单文件）。
-# 关掉后 JDT 按 declared package 解析，BaseHandler 等同包类才能被解析到。
-# 判据仍是 scripts/check.ps1 退出码 0。
+# 兜底项：规则文件平铺在 src/ 根（旧口径/一时放错）时与 JDT「包名必须匹配目录」冲突，
+# 关掉可免「declared package does not match expected package」误报（javac/平台均不校验目录结构）。
+# 现口径规则按包目录摆放（目录=包名，见 .agents/skills/cloudpivot-bizrule-java/SKILL.md），
+# 正常摆放时本项不生效、无副作用。判据仍是 scripts/check.ps1 退出码 0。
 org.eclipse.jdt.core.compiler.problem.packageNameMismatch=ignore
