@@ -8,7 +8,8 @@
     "build-import": "node scripts/build-import.mjs",
     "refresh-types": "node scripts/refresh-types.mjs",
     "validate-api": "node scripts/validate-webapi.mjs",
-    "dev": "tsc --watch --noEmit"
+    "dev": "tsc --watch --noEmit",
+    "check-java": "pwsh -NoProfile -File java/scripts/check.ps1"
   },
   "devDependencies": {
     "typescript": "^5.3.0"

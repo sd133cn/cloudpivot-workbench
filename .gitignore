@@ -28,3 +28,7 @@ src/custom.css
 src/custom.ts
 src/custom.js
 src/custom-types.d.ts
+
+# 业务规则 Java 校验产物（java/ 工作台，check.ps1 编译输出，仅本地）
+java/out/
+
