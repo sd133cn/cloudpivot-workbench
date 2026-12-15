@@ -27,6 +27,7 @@
 | OpenWebAPI 平台接口（表单里拉其他单据列表、发起/审批流程、查组织） | skill `cloudpivot-form-dev` → `references/webapi.md`（原文 `docs/openwebapi/`） | 表单里用 axios 调平台接口时 |
 | 第三方客户端 OpenAPI（外部系统 token 鉴权连云枢：表单数据增删改查、发起/审批流程、组织反查、事件订阅） | skill `cloudpivot-openapi`（原文 `docs/openapi/`） | 写表单之外的外部集成代码时 |
 | 官方 API 原文（`docs/form-api/` 路由表见 SKILL.md） | skill `cloudpivot-form-dev` | skill 参考未覆盖时 |
+| 业务规则 Java 写法（`java/src` 规则文件） | skill `cloudpivot-bizrule-java` | 写/改 `java/src` 业务规则时 |
 
 **改 `src/custom.js` 或 `src/custom.html` 之前，先用 skill 工具加载 `cloudpivot-form-dev`。**
 
@@ -209,6 +210,7 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
 | `npm run refresh-types` | 仅更新类型定义 | 仅覆盖 custom-types.d.ts，更新 custom.js 注释（保留用户代码） |
 | `npm run build-import` | 合并 src 三文件为导入用单文件 | 仅写 dist/，不改动 src/ 与 template.html |
 | `npm run dev` | 类型检查监听 | 不修改文件 |
+| `npm run check-java` | 业务规则 Java 语法编译校验（退出码 0=通过） | 调 `java/scripts/check.ps1`，编译 apigen+src+samples，产物写入 `java/out/`（不入库） |
 
 **`template.html` 的来源**：云枢平台自带的「导出」按钮只产出控件 HTML，`<style>` 与 `<script id="customScript">` 是硬编码默认值、自定义 HTML 区域没有插槽，即平台导出会丢掉表单里已写的自定义 CSS/JS/HTML。装 `scripts/cloudpivot-template-export.user.js`（油猴）后，表单设计页工具条「导出」图标左边会出现「本地模板」按钮，点一下产出带这三块内容的 `template-<表单编码>-YYMMDD_HHmmss.html`（表单编码取自路由里的 `form-design/{表单编码}`），把它复制为根目录的 `template.html` 再 `npm run extract`，或不覆盖直接 `npm run extract -- <导出文件路径>`。
 
@@ -289,7 +291,7 @@ npm run dev            # TypeScript 监听模式（仅类型检查）
 ## 项目结构
 
 ```
-.agents/skills/  # 云枢二开 skill（cloudpivot-form-dev）：代码模式与控件清单参考
+.agents/skills/  # 云枢二开技能：cloudpivot-form-dev（表单前端 JS）/ cloudpivot-bizrule-java（业务规则 Java）
 types/           # 静态类型定义 (controls.d.ts, form-instance.d.ts, lifecycle.d.ts)
 src/             # 生成的可编辑文件
   custom.html    # HTML 片段
@@ -303,6 +305,7 @@ docs/            # 外部参考原文（云枢官方文档，只读）
   form-api/      # 表单开发 API（表单二开 JS 的唯一出处）
   openapi/       # 第三方客户端 OpenAPI（/api/openapi/v3）
   openwebapi/    # OpenWebAPI 平台接口（表单内 /api/v2）
+java/            # 业务规则 Java 工作台（src 编写区、apigen/stubs 桩、samples 示例、scripts/check.ps1 校验；编译产物 out/ 不入库）
 assets/          # README 截图（云枢界面示意，英文文件名）
 ```
 
@@ -318,6 +321,18 @@ assets/          # README 截图（云枢界面示意，英文文件名）
 **导入合并文件**：`npm run build-import` 产出 `dist/template-<表单编码>-import.html`，用油猴脚本的「导入模板」按钮（或云枢「在线开发」视图）一次导入 HTML/JS/CSS。
 
 导入产物的边界与云枢解析器一致，因此有已知损失：表单级布局/边框模式、权限、数据规则、模型字段完整定义、`history-opt-*` 等非 `data-*` 元数据无法由 HTML 表达；自定义 HTML 控件的 key 会被平台重新生成为 `Html1`、`Html2`……**导入产物只用于同一表单，不要跨模型套用；导入只更新草稿，保存与发布由人点击。**
+
+---
+
+## 业务规则 Java 工作台（java/）
+
+本仓库同时承载云枢业务规则（Java）本地开发，全部位于 `java/` 子树；**该目录就是 Java 脚手架根**，与前端工作流互不干扰。
+
+- **主流程**：平台「在线开发 → 业务规则」页用油猴脚本「下载」拉到 `java/src/com/authine/cloudpivot/engine/service/bizrule/handler/`（类名 = 文件编码目录名）→ 就地改该文件 → `npm run check-java` 退出码 0 → 回页面「上传」→ 核对无误后手动「发布」。
+- **修改纪律**：每次只改承载当前规则的那一个文件；`public` 类名必须 = 文件名；包名 `hander` 是平台官方拼写（不是笔误），照旧；import 仅允许 `java.` / `javax.` / `com.authine.` / `org.json.` 前缀（check.ps1 强制校验）。
+- **诚实边界**：`java/apigen/` 由官方 javadoc 再生成、`java/stubs/` 手写兜底，模型覆盖有限——`check-java` 通过只说明语法与 import 正确，**不保证平台运行必过**；行为以平台调试结果为准。
+- **编辑器**：VS Code 直接打开仓库根若不识别嵌套的 `java/` Eclipse 工程，回退为单独窗口只打开 `java/` 目录。
+- 写 `java/src` 规则前先加载 skill `cloudpivot-bizrule-java`；脚本在 `java/scripts/`（`check.ps1` 校验、`desensitize.ps1` 脱敏复核、`apigen/generate.mjs` 再生成桩）。
 
 ---
 

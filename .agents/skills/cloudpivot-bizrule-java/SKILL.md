@@ -9,7 +9,7 @@ description: 在本地编写云枢（Cloudpivot）业务规则 Java 代码（Bas
 
 ## 前置：脚手架
 
-编译校验依赖脚手架（云枢 API 桩 + src 编写区 + 校验脚本）。**脚手架根** = 含 `src/` 与 `scripts/` 的目录：本仓库（cloudpivot-java-help）直接就是项目根；init.ps1 装出来的其他项目是 `bizrule-scaffold/`。下文路径均相对脚手架根。没有脚手架就先装：
+编译校验依赖脚手架（云枢 API 桩 + src 编写区 + 校验脚本）。**脚手架根** = 含 `src/` 与 `scripts/` 的目录：本仓库的 `java/` 目录就是该目录；init.ps1 装出来的其他项目是 `bizrule-scaffold/`。下文路径均相对脚手架根。没有脚手架就先装：
 
 ```
 pwsh .agents/skills/cloudpivot-bizrule-java/scripts/init.ps1
