@@ -189,3 +189,8 @@ git commit -m "chore: 新增 check-java 桥接并忽略 java/out 编译产物"
 
 - [ ] **Step 1: VS Code 工程识别**——打开仓库根（`D:\Code\cloudpivot-js-help`），在 `java/src/.../MDLDemoFormC001textHandler.java` 中确认代码补全/红线实时报错（JDT 需识别嵌套 `java/.project` invisible project）。若不识别：回退=单独窗口打开 `java/` 目录（README 第二部分已写明回退路径），此结果反馈即可，不强制改代码。
 - [ ] **Step 2: 篡改猴单脚本双能力**——浏览器装根目录 `scripts/cloudpivot-template-export.user.js`（本次未替换、未动），分别打开云枢表单设计页与业务规则"在线开发"页，确认"本地模板/导入模板"与"下载/上传"按钮均照常。
+## 执行勘误（2026-12-15，终审后追加，不改历史正文）
+1. 178 行「docs 外 git grep 0 命中」与 127 行/20 行「README 来源注记一行允许」字面冲突——执行裁定：以后者为准，README:5 为全仓唯一合法保留处（已在 ledger 记录）。
+2. 18/102 行「平台官方拼写=hander」断言不准确：平台下载的 src 文件包名为 handler 正拼，samples 与官方文档镜像用 hander——AGENTS.md:332 措辞已按事实改写，SKILL.md:12 已与 96 行计划字面对齐。
+3. check.ps1 对白名单外 import 仅打黄色警告不拦截（类名=文件名不过才退出码 2）——AGENTS.md 已按实际行为表述。
+4. 计划 Step 4 的 fc 命令在 pwsh 为 Format-Custom 别名不可用，三文件一致性核对改用 git diff --no-index。
