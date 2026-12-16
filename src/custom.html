@@ -1,0 +1,93 @@
+<!--
+  云枢表单 HTML 模板
+  
+  关联文件: custom.css, custom.js
+  类型定义: custom-types.d.ts
+  
+  可用控件:
+  - token (钉钉群Token/短文本)
+  - title (标题/短文本)
+  - ShortText1764728098875 (待发送消息/短文本)
+  - log (返回消息/长文本)
+
+  使用说明:
+  - 复制此文件内容到云枢平台的 HTML 编辑窗口
+  - <a-row> 是一行，一行里面最多 4 个 <a-col>，代表 4 列
+  - <a-col> 下的第一个子节点不能用 class（会被云枢平台抹除），请使用 id
+  - 从第二个子节点开始可以使用 class
+  
+  限制说明:
+  - HTML/CSS 窗口不支持引入外部样式表
+  - 不支持静态 ES 模块语法（import/export 静态声明）
+  - 支持引入 CDN JS 库（如 jQuery 等，可直接使用全局变量）
+  - 如需引入外部 CSS，请在 JS 中动态创建:
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdn.example.com/style.css';
+    document.head.appendChild(link);
+  - 如需使用 ES 模块，请在 JS 中动态引入:
+    import('https://cdn.skypack.dev/lodash').then(_ => { ... });
+  
+  自定义控件示例:
+    <a-row>
+        <a-col>
+            <div id="my-custom-area">
+                <button class="my-btn">自定义按钮</button>
+            </div>
+        </a-col>
+    </a-row>
+-->
+
+<!--html配置-->
+<!--RootToolbar配置-->
+<section id="toolbar">
+</section>
+
+<!--Template配置 key是唯一标识，请不要修改已保证页面正常运行-->
+<section type="template" id="template">
+<a-row>
+    <a-col>
+        <a-title key="title1764727565829" data-name="前端带参数调用业务规则" data-name_i18n='{"en":"前端带参数调用业务规则"}' data-span="24"></a-title>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+        <a-create-by key="creater" data-name="创建人" data-span="8"></a-create-by>
+    </a-col>
+    <a-col>
+        <a-created-time key="createdTime" data-name="创建时间" data-span="8"></a-created-time>
+    </a-col>
+    <a-col>
+        <a-sequence-no key="sequenceNo" data-name="单据号" data-span="8" data-seq-no-setting='[{"type":"UID","value":"aa860e64ff2e4f86851a661d663ae358"}]'></a-sequence-no>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+        <a-text key="token" history-opt-max-length="200" history-opt-regexp="" history-opt-regexp-text="" history-opt-short-text-stitch="" history-opt-no-repeat="" history-opt-display-formula="" history-opt-readonly-condition="" history-opt-required-formula="" data-name="钉钉群Token" data-data-item-name="token" data-no-repeat="" data-span="24"></a-text>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+        <a-text key="title" history-opt-max-length="200" history-opt-regexp="" history-opt-regexp-text="" history-opt-short-text-stitch="" history-opt-no-repeat="" history-opt-display-formula="" history-opt-readonly-condition="" history-opt-required-formula="" data-name="标题" data-data-item-name="title" data-no-repeat="" data-span="24"></a-text>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+        <a-text key="ShortText1764728098875" history-opt-max-length="200" history-opt-regexp="" history-opt-regexp-text="" history-opt-short-text-stitch="" history-opt-no-repeat="" history-opt-display-formula="" history-opt-readonly-condition="" history-opt-required-formula="" data-name="待发送消息" data-no-repeat="" data-span="24"></a-text>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+		<div id="btn1-field" >
+            <button id="btn1" class="btn">
+                <span>确定</span>
+            </button>
+        </div>
+    </a-col>
+</a-row>
+<a-row>
+    <a-col>
+        <a-textarea key="log" history-opt-max-length="2000" history-opt-regexp="" history-opt-regexp-text="" history-opt-short-text-stitch="" history-opt-display-formula="" history-opt-readonly-condition="" history-opt-required-formula="" data-name="返回消息" data-data-item-name="log" data-span="24"></a-textarea>
+    </a-col>
+</a-row>
+</section>
