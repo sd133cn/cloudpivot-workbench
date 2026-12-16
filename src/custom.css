@@ -1,0 +1,30 @@
+/**
+ * 云枢表单 CSS 样式
+ * 
+ * 关联文件: custom.html, custom.js
+ * 
+ * 使用说明:
+ * - 复制此文件内容到云枢平台的 CSS 编辑窗口
+ * - 选择器应与 custom.html 中的元素匹配
+ */
+
+/* ========== 原始样式 ========== */
+.btn{
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.btn{
+    background: #4a6fc0;
+    color: white;
+}
+.btn:hover {
+    background: #88a2da;
+    color: white;
+}
