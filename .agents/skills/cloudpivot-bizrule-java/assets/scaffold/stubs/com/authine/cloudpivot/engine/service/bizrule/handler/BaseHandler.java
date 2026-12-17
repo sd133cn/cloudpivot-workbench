@@ -1,11 +1,11 @@
-package com.authine.cloudpivot.engine.service.bizrule.hander;
+package com.authine.cloudpivot.engine.service.bizrule.handler;
 
 import com.authine.cloudpivot.engine.open.service.OpenEngine;
 import com.authine.cloudpivot.engine.service.bizrule.handler.context.Request;
 
 /**
  * 业务规则 Handler 基类（桩）。
- * 包名中的 "hander" 拼写遵循云枢官方业务规则文档口径（与运行时一致，不是笔误）。
+ * 包名以平台实际口径 handler 为准；旧 hander 拼写为历史误传，已统一为 handler。
  * 注意：getOpenEngine 在桩中返回 null，仅用于本地编译校验；运行时由云枢引擎注入真实实现。
  */
 public abstract class BaseHandler {

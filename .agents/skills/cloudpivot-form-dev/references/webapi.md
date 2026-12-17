@@ -141,7 +141,7 @@ axios.post('/api/runtime/query/listSkipQueryList', body).then(function (res) {
 
 - **`depatmentId` 是服务端真实字段名**（拼写错误，出现在表单新增/发起流程请求里）——写代码照抄这个 typo，改成 `departmentId` 会静默丢参。
 - `bizObject` 可选字段一大串，只传必要项即可：新增传 `schemaCode/sheetCode/data`，保存加 `id`。
-- 用户/部门响应里混着钉钉同步等大块头字段（`dingUserJson`、`userUnion`…），只取需要的 key，别整体落库或透传前端。
+- 用户/部门响应里混着组织通讯录同步等大块头字段（`dingUserJson`、`userUnion`…平台字段名如此），只取需要的 key，别整体落库或透传前端。
 - 保存接口的 `data` 是回显请求体（`响应结果«保存编辑表单-请求»`），不是新对象——别从它取服务端算出的值，需要就再 `load` 一次。
 - `replayToken`（重放验证码）在新增/保存/发起里都是可选项，一般不传。
 - 本导出**没有**：附件上传、子表单独读写端点——需要时找平台方要更高版本的 OpenWebAPI 文档，别猜路径。
@@ -151,7 +151,7 @@ axios.post('/api/runtime/query/listSkipQueryList', body).then(function (res) {
 
 写任何取控件值的代码前，先拿到该控件的真实 key，按这个顺序：
 
-1. **`src/custom-types.d.ts`**（extract 管线自动生成）：`FormControls` 接口列出全部控件 key、控件类型与显示名（如 `/** 钉钉群Token */ token: TextControl;`），开启 checkJs 后编辑器直接补全。改过 `custom.html` 或模板后跑 `npm run refresh-types` 再生成。
+1. **`src/custom-types.d.ts`**（extract 管线自动生成）：`FormControls` 接口列出全部控件 key、控件类型与显示名（如 `/** 备注 */ remark: TextControl;`），开启 checkJs 后编辑器直接补全。改过 `custom.html` 或模板后跑 `npm run refresh-types` 再生成。
 2. **`src/custom.html`**（关键约束 1 的权威源）：搜 `key="xxx"` 确认该 key 存在；HTML 里没有的 key 不能用。
 
 key 纪律：

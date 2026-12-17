@@ -1,4 +1,4 @@
-package com.authine.cloudpivot.engine.service.bizrule.hander;
+package com.authine.cloudpivot.engine.service.bizrule.handler;
 
 import com.authine.cloudpivot.engine.component.query.api.FilterExpression;
 import com.authine.cloudpivot.engine.domain.runtime.BizObject;

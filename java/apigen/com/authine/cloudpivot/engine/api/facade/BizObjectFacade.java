@@ -580,7 +580,7 @@ public interface BizObjectFacade extends com.authine.cloudpivot.engine.api.facad
      * 更新BO
      * 
      * @param bizObject 业务对象
-     * @param isGet 是否需要返回bizObject TODO
+     * @param isGet 是否需要返回bizObjectTODO
      */
     void modifyBizObject(com.authine.cloudpivot.engine.domain.runtime.BizObject bizObject, Boolean isGet);
     /**

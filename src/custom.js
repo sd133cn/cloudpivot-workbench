@@ -37,9 +37,7 @@ function(form){
     form.on('onLoad', function (data, dataPermission, interceptConfig) { }, 'cover');
     //渲染完成后
     form.on('onRendered', function (data) {
-        const button = document.getElementById('btn1');
-        if (!button) return;
-        button.addEventListener('click', () => {
+        document.getElementById('btn1').addEventListener('click', () => {
             axios.post('/api/v2/businessRule/invoke', { // 要发送的数据，通常是对象
                 "appCode": "APP202311139867",
                 "businessRuleCode": "postJson",

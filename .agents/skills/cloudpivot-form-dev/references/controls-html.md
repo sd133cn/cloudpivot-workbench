@@ -395,7 +395,7 @@ form.on('onRendered', function () {
 - **只在 `onRendered` 及之后用**（已验）。`onLoad` 时外链是否就绪**未验**，别在 `onLoad` 里碰全局。
 - **失败是静默的**：外链到不了不会报错、没有事件，全局就是 `undefined`，第一个调用点 TypeError。用前判空 + 降级路径。
 - **必须 https**：页面是 https，`http:` 外链被静默丢弃。
-- **可达性看用户位置**：车间网络 / 钉钉 webview 能不能到那个 CDN，办公室 QA 复现不了。上生产前在目标网络验一次。
+- **可达性看用户位置**：车间网络 / 手机内置浏览器（webview）能不能到那个 CDN，办公室 QA 复现不了。上生产前在目标网络验一次。
 - **别用 `import()` 拿 UMD**：UMD 产物不是 ESM，`import()` 拿到的 `default` 是 undefined，只能走外链 + 全局。真要用 ESM 包得换 ESM 分发（`esm.sh` / jsdelivr `+esm`）并动态 `import()`；`custom.ts` 里不能用静态 `import`/`export`。注意平台文档示例给的 `cdn.skypack.dev` 已不可用。
 
 **死路（别再试）**：HTML 窗口的 `<link rel="stylesheet">` 不生效——平台说明明确「HTML/CSS 窗口不支持引入外部样式表」。外部 CSS 只能在 `custom.ts` 里动态建 `link` 元素。

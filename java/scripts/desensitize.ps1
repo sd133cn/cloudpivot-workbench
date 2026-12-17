@@ -6,7 +6,7 @@ $root = Split-Path -Parent $PSScriptRoot
 
 $map = [ordered]@{
     '内网映射主机:端口'       = '内网映射主机:端口'   # 公司内网映射地址
-    '你的webhookId' = '你的webhookId'       # 真实钉钉 AI 表格 webhook id
+    '你的webhookId' = '你的webhookId'       # 真实机器人 webhook id
     '门户域名:8443'     = '门户域名:8443'       # 公司门户域名
     'MDLDemoFormA001'          = 'MDLDemoFormA001'     # 真实表单编码 → 演示编码
     'MDLDemoFormB001'          = 'MDLDemoFormB001'

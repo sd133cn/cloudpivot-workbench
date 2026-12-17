@@ -3,6 +3,9 @@
 	<classpathentry kind="src" path="src"/>
 	<classpathentry kind="src" path="samples"/>
 	<classpathentry kind="src" path="apigen"/>
-	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+	<!-- 显式挂 JavaSE-1.8：版本名写死（= 容器匹配键），不写死目录路径——JDK 8 由 redhat.java 扩展自动检测
+	     （扫注册表/常见安装目录），匹配到哪个小版本目录都行。不写版本名时容器取"最高可用 JVM"，
+	     IDE 会按 JDK 21 的 API 判弃用，与引擎（1.8）不一致。检测失败的兜底见 java/.vscode/settings.json 内注释。 -->
+	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-1.8"/>
 	<classpathentry kind="output" path="out/jdtbin"/>
 </classpath>
