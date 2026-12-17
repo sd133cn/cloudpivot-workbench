@@ -1,12 +1,12 @@
-# cloudpivot-js-help
+# cloudpivot-workbench
 
-云枢表单本地开发工具 - 用于云枢低代码表单自定义开发的 TypeScript 类型辅助工具。
+云枢本地开发脚手架 - 表单前端二开（HTML/CSS/JS + TypeScript 类型辅助）与业务规则 Java 本地校验。
 
 ---
 
 ## 项目简介
 
-这是一个 TypeScript 类型辅助工具，帮助开发者编写云枢（CloudPivot）低代码表单的自定义 JavaScript 代码。提供 VSCode 智能提示，支持表单控件、生命周期事件和 API。
+这是一个本地开发脚手架，承载云枢（CloudPivot）低代码平台的两块工作区：**表单前端**自定义（TypeScript 类型辅助、VSCode 智能提示、控件/生命周期/API）与**业务规则 Java**（javac 本地编译校验）。
 
 **输出产物**：
 

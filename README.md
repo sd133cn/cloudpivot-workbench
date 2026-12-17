@@ -2,7 +2,7 @@
 
 用于奥哲云枢（Authine CloudPivot）低代码平台的本地开发工具库，一个仓库承载两块工作区：**表单前端自定义**（篡改猴下载/上传 + `HTML/CSS/JS + TypeScript 类型辅助，VSCode 智能提示 + AI Agent 编程）与**业务规则 Java**（篡改猴下载/上传 + `javac` 本地编译校验）。两块互不干扰，共用同一份篡改猴脚本与一份 `AGENTS.md`。
 
-> 仓库名 `cloudpivot-js-help` 延续历史；业务规则（Java）部分于 2026-12-15 自原独立仓库 `D:\Code\cloudpivot-java-help`（Eclipse 工作台形态、无 git 历史）并入本仓库 `java/` 目录，该副本延续其"脱敏母版"定位：不携带内网地址、真实 webhook id、真实表单编码（以占位符表示），在副本里配置真实值时不要写回母版。
+> 仓库现名 `cloudpivot-workbench`（2026-12-17 自 `cloudpivot-js-help` 改名——项目已覆盖表单前端与业务规则 Java 两侧，旧名只余前端语义）；业务规则（Java）部分于 2026-12-15 自原独立仓库 `D:\Code\cloudpivot-java-help`（Eclipse 工作台形态、无 git 历史）并入本仓库 `java/` 目录，该副本延续其"脱敏母版"定位：不携带内网地址、真实 webhook id、真实表单编码（以占位符表示），在副本里配置真实值时不要写回母版。
 
 ---
 
@@ -39,13 +39,13 @@ winget install -e --id EclipseAdoptium.Temurin.8.JDK
 ### 3. clone 项目
 
 ```bash
-git clone http://github.com/sd133cn/cloudpivot-js-help.git
+git clone http://github.com/sd133cn/cloudpivot-workbench.git
 ```
 
 ### 4. cd 进入项目
 
 ```bash
-cd cloudpivot-js-help
+cd cloudpivot-workbench
 ```
 
 至此四步完成。接下来按开发类型分两部分走：**一、开发表单前端**先 `npm install`；**二、开发表单业务规则**先 `pwsh java/scripts/ide-jdk8.ps1`。
@@ -221,7 +221,7 @@ VS Code 提示：`java/.project`/`java/.classpath`/`java/.settings/` 必须保�
 ## 仓库结构
 
 ```
-cloudpivot-js-help/
+cloudpivot-workbench/
 ├── template.html           # 篡改猴「下载」的云枢原始模板（只读，前端用）
 ├── src/                    # ★ 前端三件套工作区（custom.html/css/js + custom-types.d.ts，自动生成可编辑）
 ├── types/                  # 前端静态类型定义（controls / form-instance / lifecycle）
