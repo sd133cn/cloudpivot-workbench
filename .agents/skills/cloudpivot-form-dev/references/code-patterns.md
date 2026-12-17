@@ -451,7 +451,7 @@ this.submit();            // 提交的快捷方法
 
 ## 移动端浮层（Bottom Sheet / Action Sheet）
 
-> 官方 `docs/form-api/` 没有这一条，是 6.15.13 手机端实测（iOS Edge / 钉钉内置浏览器）；PC 端不复现，别拿 PC 表现下结论。
+> 官方 `docs/form-api/` 没有这一条，是 6.15.13 手机端实测（iOS Edge 及客户现场 App 内置浏览器）；PC 端不复现，别拿 PC 表现下结论。
 
 自造的 `position: fixed` 下弹抽屉在 PC 上盖得好好的，到手机端**面板最底下那一排按钮点不到了**——被平台渲染的底部操作条 `.form-actions.form-foot`（提交 / 同意 / 暂存 那条）压在下面：移动端平台把这条也渲染成 `fixed; bottom:0`，层叠顺序上赢过表单内容里的蒙层。PC 端它要么不固定、要么层级更低。**这是平台移动端的固有行为，不是你的 CSS 写错了**，任何 fixed 底部浮层都会碰到。
 

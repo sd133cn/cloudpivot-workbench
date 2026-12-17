@@ -15,9 +15,41 @@ $src   = Join-Path $root 'src'
 $samples = Join-Path $root 'samples'
 $out   = Join-Path $root 'out'
 
-$javac = Get-Command javac -ErrorAction SilentlyContinue
+# 找可用 javac：**优先 JDK 8**（与云枢引擎实测运行时 1.8 同款，原生目标即 Java 8，无需旗标）；
+# 没装 8 才回退 9+（用 --release 8 旗标对齐语义；该旗标 JDK 9 才引入，JDK 8 不认）。
+function Get-JavacMajor([string]$exe) {
+    if (-not (Test-Path $exe)) { return -1 }
+    $raw = ( & $exe -version 2>&1 | Out-String ).Trim()
+    if ($raw -match '(\d+(?:\.\d+)+)') {           # 形如 21.0.12.1 或 1.8.0_514（取版本号段）
+        $p = $Matches[1].Split('.')
+        if ($p[0] -eq '1') { return [int]$p[1] }   # 1.8.x → 8
+        return [int]$p[0]
+    }
+    return -1
+}
+$adoptium = 'C:\Program Files\Eclipse Adoptium'
+$candidates = @(
+    (Get-Command javac -ErrorAction SilentlyContinue).Source,
+    $(if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\javac.exe' })
+) | Where-Object { $_ }
+if (Test-Path $adoptium) {
+    $candidates += (Get-ChildItem $adoptium -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'bin\javac.exe' })
+}
+$javac = $null; $javacFlags = @()
+foreach ($c in $candidates) {                       # 第一轮：只认 8
+    if ((Get-JavacMajor $c) -eq 8) { $javac = $c; break }
+}
+if ($javac) {
+    Write-Host '使用 JDK 8 编译（与引擎运行时同款，原生 Java 8 目标）。' -ForegroundColor Green
+} else {
+    foreach ($c in $candidates) {                   # 第二轮：回退 9+，--release 8 对齐语义
+        if ((Get-JavacMajor $c) -ge 9) { $javac = $c; $javacFlags = @('--release', '8'); break }
+    }
+    if ($javac) { Write-Host '未找到 JDK 8，回退用 9+ javac 的 --release 8 编译（建议改装 JDK 8：winget install -e --id EclipseAdoptium.Temurin.8.JDK）。' -ForegroundColor Yellow }
+}
 if (-not $javac) {
-    Write-Host '未找到 javac：请安装 JDK 8+ 并确保 javac 在 PATH 中。' -ForegroundColor Red
+    Write-Host '未找到可用 javac：请安装 JDK 8（winget install -e --id EclipseAdoptium.Temurin.8.JDK）并确保在 PATH 中。' -ForegroundColor Red
     exit 2
 }
 
@@ -69,7 +101,7 @@ $argfile = Join-Path $out 'sources.txt'
 
 $log = Join-Path $out 'compile.log'
 Write-Host ("编译 {0} 个文件（stubs + src）..." -f $sources.Count)
-$output = & $javac.Source --release 8 -encoding UTF-8 -nowarn -d $out "@$argfile" 2>&1 | ForEach-Object { $_.ToString() }
+$output = & $javac @javacFlags -encoding UTF-8 -nowarn -d $out "@$argfile" 2>&1 | ForEach-Object { $_.ToString() }
 $output | Set-Content -Path $log -Encoding UTF8
 
 if ($LASTEXITCODE -eq 0) {

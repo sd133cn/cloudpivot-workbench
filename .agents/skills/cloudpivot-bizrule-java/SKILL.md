@@ -1,6 +1,6 @@
 ---
 name: cloudpivot-bizrule-java
-description: 在本地编写云枢（Cloudpivot）业务规则 Java 代码（BaseHandler/OpenEngine/表单数据增删改查/子表联动/定时任务），并用脚手架 javac 做编译校验。Use when 用户要求编写、修改或审查云枢业务规则代码，或提到 业务规则、二开、表单联动、OpenEngine、跨表单查询、子表 rowStatus、定时任务、钉钉提醒/webhook/HTTP 外呼。外部系统 OpenAPI(/api/openapi/v3) 对接走 cloudpivot-openapi。控件类型详表读 references/controls.md，查询操作符与组合读 references/query.md，OpenEngine 全量签名读 references/openengine.md，钉钉 AI 表格 webhook 提醒与 HTTP 外呼读 references/dingtalk-webhook.md。
+description: 在本地编写云枢（Cloudpivot）业务规则 Java 代码（BaseHandler/OpenEngine/表单数据增删改查/子表联动/定时任务），并用脚手架 javac 做编译校验。Use when 用户要求编写、修改或审查云枢业务规则的 Java 代码本身，或提到 二开、表单联动、OpenEngine、跨表单查询、子表 rowStatus、定时任务、webhook/HTTP 外呼。表单里主动调用业务规则（前后端通信/通讯、axios /api/v2 Invoke 规则编码）是前端二开，走 cloudpivot-form-dev；外部系统 OpenAPI(/api/openapi/v3) 对接走 cloudpivot-openapi。控件类型详表读 references/controls.md，查询操作符与组合读 references/query.md，OpenEngine 全量签名读 references/openengine.md，Webhook/HTTP 外呼完整配方（POST/读响应体/把规则结果 return 回传前端/成功回写防重发）读 references/http-webhook-outbound.md。
 ---
 
 # 云枢业务规则 Java 本地编写
@@ -15,14 +15,14 @@ description: 在本地编写云枢（Cloudpivot）业务规则 Java 代码（Bas
 pwsh .agents/skills/cloudpivot-bizrule-java/scripts/init.ps1
 ```
 
-- 规则代码写在 `src/` 下、**按包目录摆放**（目录=包名，平台下载/上传即按此对齐）：如本仓库的示例规则在 `src/com/authine/cloudpivot/engine/service/bizrule/handler/<类名>.java`，拼写 `hander` 的示例在 `samples/` 对应包目录下。文件名 = public 类名（check.ps1 校验），不要压平到 `src/` 根、不要改名。从零编写同样放进包目录（类名按平台口径 `[表单编码][业务规则编码]Handler`）。参考示例 `samples/`。
+- 规则代码写在 `src/` 下、**按包目录摆放**（目录=包名，平台下载/上传即按此对齐）：如本仓库的示例规则在 `src/com/authine/cloudpivot/engine/service/bizrule/handler/<类名>.java`，`samples/` 示例同在 `handler` 包目录下。文件名 = public 类名（check.ps1 校验），不要压平到 `src/` 根、不要改名。从零编写同样放进包目录（类名按平台口径 `[表单编码][业务规则编码]Handler`）。参考示例 `samples/`。
 - 一次只编写一条规则：主入口同一时刻只承载一条规则，编译通过即交付；用户粘回下一条前不要叠加新需求进同一文件。
 - 校验：`pwsh scripts/check.ps1`，**退出码 0 才算完成**；非 0 按 `out/compile.log` 逐条修复后重跑。
 
 ## 入口模板（必须一字不差的结构）
 
 ```java
-package com.authine.cloudpivot.engine.service.bizrule.hander;
+package com.authine.cloudpivot.engine.service.bizrule.handler;
 
 import com.authine.cloudpivot.engine.component.query.api.FilterExpression;
 import com.authine.cloudpivot.engine.domain.runtime.BizObject;
@@ -53,7 +53,7 @@ public class BizRuleMainHandler extends BaseHandler {
 
 ## 硬规则（每条都对应一种真实翻车方式）
 
-1. 包名固定 `com.authine.cloudpivot.engine.service.bizrule.hander` —— `hander` 拼写是云枢官方口径，**不是笔误，不要"改正"成 handler**。
+1. 包名固定 `com.authine.cloudpivot.engine.service.bizrule.handler` —— 以平台下载文件的包名为准（平台实际口径）；旧 `hander` 拼写是历史误传，**不要使用**。
 2. `src/` 里每个规则文件 **public 类名 = 文件名**（check.ps1 校验）。平台「下载」的文件名即平台类名（如 `MDLDemoFormC001textHandler.java`），就地修改后直接「上传」回平台，不许改类名；从零编写时类名按平台口径 `[表单编码][业务规则编码]Handler`（如 `MDLDemoFormD001Handler`）。
 3. **单文件自包含**：交付方式是把整个文件粘贴到平台业务规则代码框覆盖，所以一切逻辑（含辅助方法）都写在这个类体内；import 只允许平台 classpath 已有的：`com.authine.*`、`java.*`/`javax.*`、`org.json`（生产验证）——引入任何平台没有的模块（第三方库、自造工具类）在平台上都是无效 import。
 4. 字符串一律双引号 `data.get("id")`。官方文档里出现过 `data.get('id')` 单引号写法——那是错的，Java 编译不过。
@@ -119,11 +119,11 @@ sheet.add(row);
 engine.updateBizObject(bizObject, false);
 ```
 
-**外呼**（发钉钉 AI 表格 webhook/HTTP POST JSON → 成功才回写状态，完整配方与网络口径见 references/dingtalk-webhook.md）：
+**外呼**（HTTP POST 调 webhook → 成功才回写状态，完整配方与网络口径见 references/http-webhook-outbound.md）：
 
 ```java
 JSONObject payload = new JSONObject();      // org.json 引擎运行时自带，脚手架有编译桩
-payload.put("apiKey", "xxx");               // 约定校验字段，必须 put；其余 key/value 均以钉钉 AI 表字段映射为准
+payload.put("apiKey", "xxx");               // 约定校验字段，必须 put；其余 key/value 均以接收方字段映射为准
 // ...业务字段...
 if (postJson("http://内网映射/webhook/flow/<id>", payload) == 200) {
     dataMap.put("上次提醒时间", toTimestamp(now));

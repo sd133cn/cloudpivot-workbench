@@ -24,7 +24,7 @@
 | 关键约束 1–11（违反即产出无效代码） | 本文件下方「关键约束」 | 每次改 `src/` 之前 |
 | 生命周期、控件取值、子表、按钮的写法 | skill `cloudpivot-form-dev` → `references/code-patterns.md` | 写 `custom.js` 时 |
 | 控件标签与属性清单、容器/子表/标签页嵌套、自定义 HTML 区域 | skill `cloudpivot-form-dev` → `references/controls-html.md` | 改 `custom.html` 时 |
-| OpenWebAPI 平台接口（表单里拉其他单据列表、发起/审批流程、查组织） | skill `cloudpivot-form-dev` → `references/webapi.md`（原文 `docs/openwebapi/`） | 表单里用 axios 调平台接口时 |
+| OpenWebAPI 平台接口（表单里拉其他单据列表、发起/审批流程、查组织、按编码调业务规则；表单前后端通信） | skill `cloudpivot-form-dev` → `references/webapi.md`（原文 `docs/openwebapi/`） | 表单里用 axios 调平台接口或调业务规则时 |
 | 第三方客户端 OpenAPI（外部系统 token 鉴权连云枢：表单数据增删改查、发起/审批流程、组织反查、事件订阅） | skill `cloudpivot-openapi`（原文 `docs/openapi/`） | 写表单之外的外部集成代码时 |
 | 官方 API 原文（`docs/form-api/` 路由表见 SKILL.md） | skill `cloudpivot-form-dev` | skill 参考未覆盖时 |
 | 业务规则 Java 写法（`java/src` 规则文件） | skill `cloudpivot-bizrule-java` | 写/改 `java/src` 业务规则时 |
@@ -324,7 +324,7 @@ assets/          # README 截图（云枢界面示意，英文文件名）
 本仓库同时承载云枢业务规则（Java）本地开发，全部位于 `java/` 子树；**该目录就是 Java 脚手架根**，与前端工作流互不干扰。
 
 - **主流程**：平台「在线开发 → 业务规则」页用油猴脚本「下载」拉到 `java/src/com/authine/cloudpivot/engine/service/bizrule/handler/`（类名 = 文件编码目录名）→ 就地改该文件 → `npm run check-java` 退出码 0 → 回页面「上传」→ 核对无误后手动「发布」。
-- **修改纪律**：每次只改承载当前规则的那一个文件；`public` 类名必须 = 文件名（check.ps1 校验不过退出码 2）；包名沿目录现状、勿就地"纠正"——平台下载文件在 `java/src/.../bizrule/handler/`（正拼 `handler`），官方文档与 `java/samples/` 用 `...bizrule.hander/`（`hander` 是云枢官方拼写，不是笔误），两种拼写并存各归各目录；import 仅允许 `java.` / `javax.` / `com.authine.` / `org.json.` 前缀——白名单外 check.ps1 打黄色警告（不拦截）。
+- **修改纪律**：每次只改承载当前规则的那一个文件；`public` 类名必须 = 文件名（check.ps1 校验不过退出码 2）；包名以平台实际口径 `...bizrule.handler` 为准（平台下载文件即此包名；旧 `hander` 拼写是历史误传，`java/samples/`、stubs/apigen 已统一为 `handler`，不要使用）；import 仅允许 `java.` / `javax.` / `com.authine.` / `org.json.` 前缀——白名单外 check.ps1 打黄色警告（不拦截）。
 - **诚实边界**：`java/apigen/` 由官方 javadoc 再生成、`java/stubs/` 手写兜底，模型覆盖有限——`check-java` 通过只说明语法与 import 正确，**不保证平台运行必过**；行为以平台调试结果为准。
 - **编辑器**：VS Code 直接打开仓库根若不识别嵌套的 `java/` Eclipse 工程，回退为单独窗口只打开 `java/` 目录。
 - 写 `java/src` 规则前先加载 skill `cloudpivot-bizrule-java`（skill 内 `src/`、`scripts/` 等相对路径以脚手架根 = `java/` 为基）；脚本在 `java/scripts/`（`check.ps1` 校验、`desensitize.ps1` 脱敏复核、`apigen/generate.mjs` 再生成桩）。

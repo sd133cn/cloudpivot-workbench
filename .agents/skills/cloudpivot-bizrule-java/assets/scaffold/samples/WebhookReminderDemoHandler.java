@@ -1,4 +1,4 @@
-package com.authine.cloudpivot.engine.service.bizrule.hander;
+package com.authine.cloudpivot.engine.service.bizrule.handler;
 
 import com.authine.cloudpivot.engine.component.query.api.FilterExpression;
 import com.authine.cloudpivot.engine.domain.runtime.BizObject;
@@ -20,14 +20,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 示例：定时任务扫描目标表单 → POST 钉钉 AI 表格 webhook → 成功(200)后回写状态防重发。
- * 要点与网络口径（内网映射 /webhook/flow/<id>、key=关键词1）见技能 references/dingtalk-webhook.md。
- * 本目录只是参考示例；业务规则只写在 src/BizRuleMainHandler.java。
+ * 示例：定时任务扫描目标表单 → POST webhook → 成功(200)后回写状态防重发。
+ * 出站基法、网络口径、同步外呼回传前端与防重发细节，见技能 references/http-webhook-outbound.md。
+ * 本目录只是参考示例；业务规则写在 src/<类名>.java（类名 = 文件名）。
  */
-public class DingTalkWebhookDemoHandler extends BaseHandler {
+public class WebhookReminderDemoHandler extends BaseHandler {
 
-    /** 内网映射地址 = https://connector.dingtalk.com；flow 后是钉钉 AI 表格 Webhook 地址 */
-    private static final String POST_URL = "http://内网映射主机:端口/webhook/flow/示例webhookId";
+    /** 出站内网映射地址；主机/端口/路径以接收方 webhook 接入配置为准，占位符照抄不可用 */
+    private static final String POST_URL = "http://内网映射主机:端口/你的webhook路径";
 
     @Override
     public Object handle(Request request) {
@@ -61,9 +61,9 @@ public class DingTalkWebhookDemoHandler extends BaseHandler {
                 continue;
             }
 
-            // JSON 的 key/value 以钉钉 AI 表 connector 字段映射为准；apiKey 是约定的校验字段
+            // JSON 的 key/value 以接收方字段映射为准；apiKey 是约定的校验字段
             JSONObject payload = new JSONObject();
-            payload.put("apiKey", "xxx"); // 约定校验值，按 AI 表侧约定填写
+            payload.put("apiKey", "xxx"); // 约定校验值，按接收方约定填写
             payload.put("key", "提醒");
             payload.put("titile", "【延时提醒】" + dataMap.get("ShortText标题"));
             payload.put("date", endTime.toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));

@@ -4,3 +4,15 @@ eclipse.preferences.version=1
 # 现口径规则按包目录摆放（目录=包名，见 .agents/skills/cloudpivot-bizrule-java/SKILL.md），
 # 正常摆放时本项不生效、无副作用。判据仍是 scripts/check.ps1 退出码 0。
 org.eclipse.jdt.core.compiler.problem.packageNameMismatch=ignore
+# 编译合规级别对齐云枢引擎运行时（平台实测 1.8.0_231）：IDE 红线/悬停弃用标记按 Java 8 判定，
+# 不再出现"JDK 20+ 才有的弃用文档"划线（如 new URL(String)）。JRE 容器由 .classpath 指到 JavaSE-1.8。
+org.eclipse.jdt.core.compiler.compliance=1.8
+org.eclipse.jdt.core.compiler.source=1.8
+org.eclipse.jdt.core.compiler.targetPlatform=1.8
+# rawtypes 等常规告警在 IDE 侧关闭，与 check.ps1 的 -nowarn 对齐（判据始终是编译退出码，不是告警数）。
+# 典型来源：apigen 忠实还原官方 javadoc 的 raw 签名（如 BizObjectFacade.doInvokeMethodForCollection
+# 返回裸 Page），桩「勿手改」，也不该为消警告去改生成的 API 树。
+org.eclipse.jdt.core.compiler.problem.rawTypeReference=ignore
+org.eclipse.jdt.core.compiler.problem.uncheckedTypeOperation=ignore
+org.eclipse.jdt.core.compiler.problem.serial=ignore
+org.eclipse.jdt.core.compiler.problem.deprecation=ignore

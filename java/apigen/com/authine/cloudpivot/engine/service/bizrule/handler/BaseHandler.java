@@ -5,8 +5,8 @@ import com.authine.cloudpivot.engine.service.bizrule.handler.context.Request;
 
 /**
  * 业务规则 Handler 基类（桩）。
- * 平台下载的规则文件包名为 handler（正确拼写）；历史文档口径为 hander，两者并存，
- * 以平台下载的规则文件为准。getOpenEngine 在桩中返回 null，仅用于本地编译校验。
+ * 平台下载的规则文件包名为 handler（以平台实际口径为准）；旧 hander 拼写为历史误传，已统一为 handler。
+ * getOpenEngine 在桩中返回 null，仅用于本地编译校验。
  */
 public abstract class BaseHandler {
 

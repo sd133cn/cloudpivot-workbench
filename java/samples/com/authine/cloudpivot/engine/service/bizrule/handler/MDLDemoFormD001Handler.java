@@ -1,4 +1,4 @@
-package com.authine.cloudpivot.engine.service.bizrule.hander;
+package com.authine.cloudpivot.engine.service.bizrule.handler;
 
 import com.authine.cloudpivot.engine.api.model.runtime.SelectionValue;
 import com.authine.cloudpivot.engine.component.query.api.FilterExpression;
@@ -29,7 +29,6 @@ public class MDLDemoFormD001Handler extends BaseHandler {
     private static final String CHILD_SCHEMA = "MDLDemoChild";
 
     @Override
-    @SuppressWarnings("unchecked")
     public Object handle(Request request) {
         BizObject bizObject = request.getData().getBizObject();
         OpenEngine engine = this.getOpenEngine(request);

@@ -1,6 +1,6 @@
 ---
 name: cloudpivot-form-dev
-description: 云枢（CloudPivot）低代码表单二开写法：写或改 src/custom.ts 业务逻辑、在 src/custom.html 增改控件与容器/子表/标签页、挂生命周期事件（onLoad/onRendered/onValidate/onPreAction/onCustomAction）、做校验与按钮；在表单里调用 OpenWebAPI 平台接口（拉其他单据列表、发起与审批流程、查组织人员）。
+description: 云枢（CloudPivot）低代码表单二开写法：写或改 src/custom.ts 业务逻辑、在 src/custom.html 增改控件与容器/子表/标签页、挂生命周期事件（onLoad/onRendered/onValidate/onPreAction/onCustomAction）、做校验与按钮；在表单里调用 OpenWebAPI 平台接口（拉其他单据列表、发起与审批流程、查组织人员、按编码 Invoke 业务规则；表单前后端通信/通讯即此路）。
 
 ---
 

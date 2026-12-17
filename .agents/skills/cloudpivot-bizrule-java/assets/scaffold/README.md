@@ -5,7 +5,7 @@
 ## 目录
 
 - `stubs/` — 云枢业务规则 API 的编译桩（`BaseHandler`/`Request`/`BizObject`/`OpenEngine`/`FilterExpression`/`BizObjectQuery`/`SelectionValue` 等，包名与运行时一致）。桩只保证签名正确性，不含运行时行为。
-- `src/` — 业务规则文件存放处：平台「下载」的 `<类名>.java` 直接放这里就地修改；从零编写也在这里新建。**public 类名必须 = 文件名**（check.ps1 会校验，也是平台上传生效的前提）。包名 `com.authine.cloudpivot.engine.service.bizrule.hander`（`hander` 是云枢官方包名拼写）。
+- `src/` — 业务规则文件存放处：平台「下载」的 `<类名>.java` 直接放这里就地修改；从零编写也在这里新建。**public 类名必须 = 文件名**（check.ps1 会校验，也是平台上传生效的前提）。包名 `com.authine.cloudpivot.engine.service.bizrule.handler`（以平台下载文件的包名为准；旧 `hander` 拼写是历史误传，不要使用）。
 - `samples/` — 参考示例（不参与主入口约束，仅供参考，一般不用改）。
 - `scripts/check.ps1` — 编译校验：javac 编译 `stubs/ + src/ + samples/`，退出码 0 = 通过，非 0 按报错修复；完整错误在 `out/compile.log`。
 - `out/` — 编译产物（可随时删除）。
