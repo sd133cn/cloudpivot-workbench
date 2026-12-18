@@ -21,6 +21,34 @@ BizSchema getSchemaByCode(String schemaCode);               // BizSchema 为占�
 
 ## 2. 查询（见 references/query.md，此处不重复）
 
+**规则 → 规则调用**（`executeCustomBizRule`，2026-12-18 用户提供的平台官方编码示例）：第三参为 `Object`——官方示例传**目标规则要操作的 BizObject**，不需要 BO 时传 `null`；`schemaCode`/`ruleCode` = 被调用规则的模型编码与规则编码：
+
+```java
+OpenEngine openEngine = this.getOpenEngine(request);
+// 调用可视化（默认）方式开发的规则：先取得目标规则要执行的 BO
+List<BizObject> bizObjectList = openEngine.listBizObjects(new BizObjectQuery() {
+    @Override
+    public String getSchemaCode() { return "LPTt5Oue"; }
+});
+if (bizObjectList.size() == 0) return;
+openEngine.executeCustomBizRule("LPTt5Oue", "kBIcSofe", bizObjectList.get(0)); // 第三参 = 目标 BizObject
+
+// 调用编码方式开发的自定义业务规则：不需要 BO 直接传 null
+openEngine.executeCustomBizRule("LPTt5Oue", "MoxcSDsd", null);
+```
+
+诚实边界：官方示例只演示传 BizObject/null，传 `Request` 实例是否被运行时接受未实测；customParams 如何透传官方示例未展示。
+
+**被调方视角**（2026-12-18 用户提供的第二份官方示例）：类名口径 `[模型编码][规则编码]Handler`（模型 `LPTt5Oue` + 规则 `MoxcSDsd` → `LPTt5OueMoxcSDsdHandler`）。调用方传 `null` 时，被调规则 `handle(Request)` 里 `request.getData().getBizObject()` 仍能取到当前 BO；典型用法是读当前单据数据、拼目标模型数据项、`createBizObject` 写入另一模型：
+
+```java
+BizObject bizObject = request.getData().getBizObject();   // 当前 bo（调用方传 null 也取得到）
+Map<String, Object> targetBoData = new HashMap<>();
+targetBoData.put("ShortText1678094601671", "自定义按钮执行编码方式规则");
+openEngine.createBizObject(new BizObject("LPTt5Oue", null, targetBoData)); // 写目标模型
+return bizObject;
+```
+
 ## 3. 流程
 
 ```java

@@ -137,6 +137,8 @@ ${sheetTypes}
  * 更新 custom.js 的头部注释，保留用户代码
  */
 function updateCustomTsHeader(existingContent, topLevelControls, sheetControls) {
+  // 保留 extract 写入的应用编码注释：refresh-types 只读 custom.html，拿不到模板里的应用编码标记
+  const appCodeComment = (existingContent.match(/(?: \* ?\r?\n)? \* 应用编码\(appCode\): [^\n]*\n(?: \* ——[^\n]*\n)?/) || [''])[0];
   const typeNames = {
     'TextControl': '短文本',
     'TextareaControl': '长文本',
@@ -194,7 +196,7 @@ function updateCustomTsHeader(existingContent, topLevelControls, sheetControls) 
  * 
  * 可用控件:
 ${controlComments}${sheetComments}
- */`;
+${appCodeComment} */`;
 
   // 查找用户代码的起始位置（跳过头部注释）
   const codeStartMatch = existingContent.match(/\/\*\*[\s\S]*?\*\/\s*/);

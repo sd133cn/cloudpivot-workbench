@@ -81,6 +81,8 @@
 
 （路径均省略前缀，见「通用契约」URL 条。）
 
+**`appCode` / `schemaCode` 从哪拿**：表单设计页路由 `#/apps/model/{appCode}/{schemaCode}/form-design/{sheetCode}` 的第 2、3 段。油猴「下载」已把它们写进模板标记（`<!--cloudpivot-app-code:...-->`），`npm run extract` 后 `src/custom.js` 头注释有「应用编码(appCode): xxx」——**写代码时直接读头注释；头注释没有（旧模板）就问用户要，别硬编码猜**。`schemaCode` 同理可从路由取，或调 `/bizobject/load` 等接口时从响应回显核对。
+
 ## 高频细节
 
 **查列表 `/bizobject/list` 的条件**（6.14.103 实测跑通，`page` 从 0 起）：`filters: [{ propertyCode, propertyValue, op }]`，`op` ∈ `Eq / Like / Gt / Gte / Between / In / IsNull / IsNotNull`；多值用**分号**隔开（`propertyValue:"1;2;3"`）。

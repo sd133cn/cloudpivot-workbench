@@ -7,6 +7,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets; // 如果支持的话
 import org.json.JSONObject; // 这是你正在使用的库
+import com.authine.cloudpivot.engine.open.service.OpenEngine;
 
 public class MDL202512039538postJsonHandler extends BaseHandler {
 
@@ -19,6 +20,7 @@ public class MDL202512039538postJsonHandler extends BaseHandler {
         BizObject bizObject = request.getData().getBizObject();
         // 获取自定义业务规则执行参数
         Map<String, Object> param = request.getData().getCustomParams();
+        OpenEngine engine = this.getOpenEngine(request);
         // do something
         // 测试
         String token = (String) param.get("token");// 获取表单发送过来的参数

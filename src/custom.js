@@ -15,6 +15,9 @@
  * - title (标题/短文本)
  * - ShortText1764728098875 (待发送消息/短文本)
  * - log (返回消息/长文本)
+ *
+ * 应用编码(appCode): APP202311139867
+ * —— 表单里调 /businessRule/invoke 等前后端通讯接口（OpenWebAPI）时要传的 appCode
 */
 
 // ========== 以下代码复制到云枢 JS 窗口 ==========
@@ -37,28 +40,65 @@ function(form){
     form.on('onLoad', function (data, dataPermission, interceptConfig) { }, 'cover');
     //渲染完成后
     form.on('onRendered', function (data) {
-        document.getElementById('btn1').addEventListener('click', () => {
-            axios.post('/api/v2/businessRule/invoke', { // 要发送的数据，通常是对象
-                "appCode": "APP202311139867",
-                "businessRuleCode": "postJson",
-                "data": {
-                    "token":this.token.value,
-                    "title":this.title.value,
-                    "msg": this.ShortText1764728098875.value
+        var formInst = this;
+        var button = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn1'));
+        if (!button) {
+            return;
+        }
+        var invokeButton = button;
+
+        // 自定义 HTML 按钮：避免默认提交行为，只触发业务规则调用
+        button.type = 'button';
+        button.addEventListener('click', function () {
+            var token = formInst.token.value;
+            var title = formInst.title.value;
+            var msg = formInst.ShortText1764728098875.value;
+
+            if (!token || !title || !msg) {
+                formInst.$message.error('请先填写钉钉群Token、标题和待发送消息');
+                return;
+            }
+
+            invokeButton.disabled = true;
+            var closeLoading = formInst.$message.loading('正在调用业务规则...', 0);
+
+            axios.post('/api/v2/businessRule/invoke', {
+                // 来源：本文件头注释「应用编码(appCode)」
+                appCode: 'APP202311139867',
+                // 来源：规则类 MDL202512039538postJsonHandler 的命名，规则编码为 postJson
+                businessRuleCode: 'postJson',
+                // data 键与 Java 规则 request.getData().getCustomParams() 的取值键一一对应
+                data: {
+                    token: token,
+                    title: title,
+                    msg: msg
                 },
-                "schemaCode": "MDL202512039538"
-            }, { // 可选：请求配置，如请求头
+                // 来源：template.html 的 cloudpivot-form-code 标记（表单编码与 schemaCode 同值）
+                schemaCode: 'MDL202512039538'
+            }, {
                 headers: {
-                    'Content-Type': 'application/json' // 发送JSON的常见请求头
+                    'Content-Type': 'application/json'
                 }
-            })
-            .then(response => { // 处理成功响应
-                console.log('请求成功！', response.data);
-                this.log.value = response.data;
-            })
-            .catch(error => { // 处理错误
-                console.error('请求失败！', error);
-                this.log.value = error;
+            }).then(function (response) {
+                var payload = response.data;
+                var result = payload;
+
+                if (payload && typeof payload === 'object' && payload.errcode !== undefined && payload.errcode !== 0) {
+                    throw new Error(payload.errmsg || '业务规则执行失败');
+                }
+                if (payload && typeof payload === 'object' && payload.data !== undefined) {
+                    result = payload.data;
+                }
+
+                formInst.log.value = typeof result === 'string' ? result : JSON.stringify(result);
+                formInst.$message.success('业务规则调用成功');
+            }).catch(function (error) {
+                var message = error && error.message ? error.message : '业务规则调用失败';
+                formInst.log.value = message;
+                formInst.$message.error(message);
+            }).then(function () {
+                closeLoading();
+                invokeButton.disabled = false;
             });
         });
     });

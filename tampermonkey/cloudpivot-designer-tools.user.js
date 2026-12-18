@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         云枢设计器辅助：模板导出/导入 · 业务规则下载/上传
 // @namespace    cloudpivot-js-help
-// @version      0.8.4
+// @version      0.8.5
 // @description  表单设计页工具条与业务规则在线开发页都加同款带边框「⬇ 下载 / ⬆ 上传」按钮：表单页下载含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html、上传 npm run build-import 产物写回表单草稿；规则页导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；另修复业务规则编码页调试面板溢出（overflow 设为 auto）
 // @match        *://*/admin/*
 // @run-at       document-idle
@@ -19,14 +19,25 @@
   const IMPORT_MARKERS = ['<!--css配置-->', '<!--html配置-->', '<!--自定义事件配置-->'];
 
   // /admin/#/apps/model/{appCode}/{schemaCode}/form-design/{sheetCode}
-  const FORM_DESIGN_HASH = /^#\/apps\/model\/[^/]+\/[^/]+\/form-design\/([^/]+)/;
+  const FORM_DESIGN_HASH = /^#\/apps\/model\/([^/]+)\/([^/]+)\/form-design\/([^/]+)/;
 
   // /admin/#/apps/model/{appCode}/{schemaCode}/biz-rule-coding/{ruleCode}?isEdit=true&code={ruleCode}&name={规则名}
   const BIZ_RULE_HASH = /^#\/apps\/model\/[^/]+\/[^/]+\/biz-rule-coding\/([^/?#]+)/;
 
-  function formCode() {
+  function formRoute() {
     const m = FORM_DESIGN_HASH.exec(location.hash);
-    return m ? m[1] : 'unknown';
+    return m ? { appCode: m[1], sheetCode: m[3] } : null;
+  }
+
+  function formCode() {
+    const r = formRoute();
+    return r ? r.sheetCode : 'unknown';
+  }
+
+  // 应用编码：前后端通讯调 /businessRule/invoke 等接口要传 appCode，写进模板供 AI/本地脚本读取
+  function appCode() {
+    const r = formRoute();
+    return r ? r.appCode : '';
   }
 
   function stamp() {
@@ -82,10 +93,13 @@
   }
 
   // 平台导出只填 {template}/{scripts}，CSS 与 JS 是硬编码默认值，这里回填表单里的真实内容
-  function mergeBlocks(html, blocks, code) {
+  function mergeBlocks(html, blocks, code, appCode) {
     let out = html;
-    // 表单编码写进模板，供 npm run build-import 命名导入产物
-    out = out.replace(/(<body[^>]*>)/i, (open) => `${open}\n<!--cloudpivot-form-code:${code}-->`);
+    // 表单编码写进模板，供 npm run build-import 命名导入产物；应用编码供 AI 调前后端通讯接口时读取
+    out = out.replace(
+      /(<body[^>]*>)/i,
+      (open) => `${open}\n<!--cloudpivot-form-code:${code}-->` + (appCode ? `\n<!--cloudpivot-app-code:${appCode}-->` : '')
+    );
     if (blocks.css != null) {
       out = out.replace(/(<style[^>]*>)[\s\S]*?(<\/style>)/i, (_, open, close) => open + blocks.css + close);
     }
@@ -103,7 +117,7 @@
     const res = await fetch('/admin/template.html', { credentials: 'same-origin' });
     if (!res.ok) throw new Error('拉取 /admin/template.html 失败：HTTP ' + res.status);
     const shell = await res.text();
-    return mergeBlocks(vm.newTemplateExport().buildTemplateHTML(shell), readCustomBlocks(vm), formCode());
+    return mergeBlocks(vm.newTemplateExport().buildTemplateHTML(shell), readCustomBlocks(vm), formCode(), appCode());
   }
 
   function downloadFile(name, text, type) {

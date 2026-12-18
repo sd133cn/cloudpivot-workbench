@@ -299,7 +299,7 @@ ${cssContent || '/* 暂无样式 */'}
 /**
  * 生成 custom.js
  */
-function generateCustomTs(jsContent, topLevelControls, sheetControls) {
+function generateCustomTs(jsContent, topLevelControls, sheetControls, appCode) {
   const typeNames = {
     'TextControl': '短文本',
     'TextareaControl': '长文本',
@@ -388,7 +388,7 @@ return `/// <reference path="../types/index.d.ts" />
  * 
  * 可用控件:
 ${controlComments}${sheetComments}
-*/
+${appCode ? ` * \n * 应用编码(appCode): ${appCode}\n * —— 表单里调 /businessRule/invoke 等前后端通讯接口（OpenWebAPI）时要传的 appCode\n` : ''}*/
 
 // ========== 以下代码复制到云枢 JS 窗口 ==========
 /**
@@ -427,6 +427,11 @@ function main() {
 
   const markedFormCode = /<!--cloudpivot-form-code:([^>]+?)-->/.exec(html);
   console.log(`表单编码: ${markedFormCode ? markedFormCode[1].trim() : '(模板里没有编码标记)'}`);
+
+  // 应用编码：油猴「下载」写进模板，供 AI 调 /businessRule/invoke 等前后端通讯接口时读取
+  const markedAppCode = /<!--cloudpivot-app-code:([^>]+?)-->/.exec(html);
+  const appCode = markedAppCode ? markedAppCode[1].trim() : '';
+  console.log(`应用编码(appCode): ${appCode || '(模板里没有应用编码标记)'}`);
 
   // 提取控件信息
   const { topLevelControls, sheetControls } = extractControls(html);
@@ -470,7 +475,7 @@ function main() {
   const customJsPath = join(srcDir, 'custom.js');
   
   // 总是重新生成 custom.js（因为不再嵌入 HTML 注释）
-  const customTs = generateCustomTs(jsContent, topLevelControls, sheetControls);
+  const customTs = generateCustomTs(jsContent, topLevelControls, sheetControls, appCode);
   writeFileSync(customJsPath, customTs, 'utf-8');
   console.log('✓ 已生成 src/custom.js');
 
