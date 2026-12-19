@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         云枢设计器辅助：模板导出/导入 · 业务规则下载/上传
 // @namespace    cloudpivot-js-help
-// @version      0.8.5
-// @description  表单设计页工具条与业务规则在线开发页都加同款带边框「⬇ 下载 / ⬆ 上传」按钮：表单页下载含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html、上传 npm run build-import 产物写回表单草稿；规则页导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；另修复业务规则编码页调试面板溢出（overflow 设为 auto）
+// @version      0.9.0
+// @description  表单设计页工具条与业务规则在线开发页都加同款带边框「⬇ 下载 / ⬆ 上传」按钮：表单页下载含自定义 HTML/CSS/JS 的 template-<表单编码>-YYMMDD_HHmmss.html、上传 npm run build-import 产物写回表单草稿；规则页导出与回传业务规则 Java 源码（下载文件名 = <类名>.java）；另修复业务规则编码页调试面板溢出（overflow 设为 auto）；并把「在线开发」的自定义 CSS 注入 web端设计画布，使设计区按真实样式渲染（平台设计视图只渲染 HTML、不加载 style 块）
 // @match        *://*/admin/*
 // @run-at       document-idle
 // @noframes
@@ -89,7 +89,56 @@
       }
     });
     blocks.html = htmlParts.join('\n');
+    // 移动端等视图的 vm.elements 不含自定义 <style>，回退到已保存源码里取 css。
+    if (blocks.css == null) {
+      const keys = ['draftHtmlJson', 'publishedHtmlJson'];
+      for (let i = 0; i < keys.length; i++) {
+        try {
+          const rawEls = JSON.parse(vm.formData[keys[i]] || '[]');
+          const st = (Array.isArray(rawEls) ? rawEls : []).find((e) => (e.tagName || '').toLowerCase() === 'style');
+          if (st && st.innerHTML) { blocks.css = st.innerHTML; break; }
+        } catch (e) { /* 解析失败忽略 */ }
+      }
+    }
     return blocks;
+  }
+
+  // 在线开发编辑器的实时 HTML 源码（Monaco 组件 value）。自定义 HTML 可能嵌在
+  // section#template 里，readCustomBlocks 会把 template 当框架跳过而漏掉它；这里直接读源码兜底。
+  function findEditorSource(vm) {
+    let found = null;
+    const queue = [[vm, 0]];
+    while (queue.length) {
+      const [v, d] = queue.shift();
+      if (d > 14) continue;
+      for (const bag of [v.$data, v.$props]) {
+        if (bag && typeof bag.value === 'string' && /<section[^>]*id="template"/.test(bag.value)) { found = bag.value; break; }
+      }
+      if (found) break;
+      (v.$children || []).forEach((c) => queue.push([c, d + 1]));
+    }
+    return found;
+  }
+
+  // 从源码里挑出自定义 HTML：template 内标签不以 a- 开头、且祖先里没有其它自定义块的最外层元素。
+  function extractCustomHtml(source) {
+    if (!source) return '';
+    const doc = new DOMParser().parseFromString(source, 'text/html');
+    const tpl = doc.querySelector('section#template') || doc.body;
+    const isFramework = (t) => /^(a-|section$|style$|script$|html$|body$|head$)/.test(t);
+    const out = [];
+    tpl.querySelectorAll('*').forEach((el) => {
+      const t = el.tagName.toLowerCase();
+      if (isFramework(t)) return;
+      let anc = el.parentElement;
+      let nested = false;
+      while (anc && anc !== tpl) {
+        if (!isFramework(anc.tagName.toLowerCase())) { nested = true; break; }
+        anc = anc.parentElement;
+      }
+      if (!nested) out.push(el.outerHTML);
+    });
+    return out.join('\n');
   }
 
   // 平台导出只填 {template}/{scripts}，CSS 与 JS 是硬编码默认值，这里回填表单里的真实内容
@@ -157,6 +206,218 @@
 
   function isFormDesignRoute() {
     return location.pathname.startsWith('/admin/') && FORM_DESIGN_HASH.test(location.hash);
+  }
+
+  // web端设计画布只渲染 HTML 结构、不加载「在线开发」里的 <style> 块，
+  // 导致自定义 HTML 区域以无样式纯文本显示。这里把草稿里的 CSS 注入 head，
+  // 使设计区按真实样式渲染。选择器只命中自定义元素（见 AGENTS.md 约束 2），不会污染设计器。
+  const DESIGN_CSS_ID = 'cp-design-preview-css';
+  // 画布根容器：web端设计为 .web-view，移动端设计为 .mobile-view；
+  // 工具条 / 左右面板都在其外，限定作用域后自定义 CSS 不会波及它们。
+  const MOBILE_OVERLAY_ID = 'cp-mobile-preview';
+  let lastDesignCss = null;
+  let lastCustomHtml = '';
+  // 仅缓存「在线开发」编辑器里的干净自定义 HTML 源码（不含 web 渲染 DOM 的过度抓取）。
+  // 切到移动端后编辑器卸载，readSavedCustomHtml/blocks 可能为空，靠它兜底注入。
+  let lastEditorHtml = '';
+  let lastDesignScope = null;
+  let designScopeSupported = null;
+
+  function currentCanvasScope() {
+    if (document.querySelector('.web-view')) return '.web-view';
+    if (document.querySelector('.mobile-view')) return '.mobile-view';
+    return null;
+  }
+
+  // 检测 @scope 支持（Chromium 118+）。用临时样式表读回规则类型判断，失败则回退选择器前缀限定。
+  function detectDesignScope() {
+    if (designScopeSupported !== null) return designScopeSupported;
+    const s = document.createElement('style');
+    s.textContent = '@scope(.zz){.yy{color:red}}';
+    document.head.appendChild(s);
+    designScopeSupported = !!(s.sheet && s.sheet.cssRules.length &&
+      s.sheet.cssRules[0].constructor && s.sheet.cssRules[0].constructor.name === 'CSSScopeRule');
+    s.remove();
+    return designScopeSupported;
+  }
+
+  // @scope 不可用时的备选：用浏览器 CSSOM 解析自定义 CSS，把每条选择器前缀限定到画布。
+  // 比正则改写可靠：能正确处理 @media/@supports 嵌套、逗号列表、@keyframes/@font-face 原样保留。
+  function scopeCssByPrefix(css, scope) {
+    const probe = document.createElement('style');
+    probe.textContent = css;
+    document.head.appendChild(probe);
+    const sheet = probe.sheet;
+    const out = [];
+    if (sheet) walkRules(sheet.cssRules, out, scope);
+    probe.remove();
+    return out.length ? out.join('\n') : css;
+  }
+
+  function walkRules(ruleList, out, scope) {
+    const prefix = ':where(' + scope + ') ';
+    for (let i = 0; i < ruleList.length; i++) {
+      const rule = ruleList[i];
+      if (rule.selectorText && rule.style) {
+        // 普通样式规则：逐条选择器加前缀（:where() 不提升特异性，保持原级联行为）。
+        const sels = rule.selectorText.split(',').map(function (s) {
+          return prefix + s.trim();
+        });
+        out.push(sels.join(', ') + '{' + rule.style.cssText + '}');
+      } else if (rule.cssRules) {
+        // @media / @supports 等分组规则：递归处理内部，外层条件原样保留。
+        const inner = [];
+        walkRules(rule.cssRules, inner, scope);
+        const head = rule.cssText.slice(0, rule.cssText.indexOf('{'));
+        out.push(head + '{' + inner.join('\n') + '}');
+      } else {
+        // @keyframes / @font-face / @import 等全局规则：原样输出。
+        out.push(rule.cssText);
+      }
+    }
+  }
+
+  // 移动端设计器只渲染标准控件、不渲染「在线开发」自定义区域。为不破坏原有移动渲染、
+  // 且把自定义 HTML/CSS 显示在对应位置：若移动画布已存在自定义骨架容器（同根 id），
+  // 则就地填充其内容；否则把自定义 HTML 追加到画布末尾（只含自定义内容，不重复整表单）。
+  function injectMobileOverlay(html, scope) {
+    let ov = document.getElementById(MOBILE_OVERLAY_ID);
+    const canvas =
+      scope === '.mobile-view' && html && html.trim()
+        ? document.querySelector('.mobile-view-content') || document.querySelector('.mobile-view')
+        : null;
+    if (!canvas) {
+      if (ov) ov.remove();
+      return;
+    }
+    // 解析自定义源码，取根元素 id
+    let rootId = null;
+    let rootInner = '';
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rootEl = doc.body.firstElementChild;
+      if (rootEl) {
+        rootId = rootEl.id || null;
+        rootInner = rootEl.innerHTML;
+      }
+    } catch (e) {
+      /* ignore */
+    }
+    // 优先就地填充已存在的自定义骨架容器（同根 id），避免重复、不破坏原渲染
+    const host = rootId ? canvas.querySelector('#' + rootId) : null;
+    if (host) {
+      if (ov) ov.remove();
+      if (host.innerHTML !== rootInner) host.innerHTML = rootInner;
+      return;
+    }
+    // 无骨架锚点：跳过、不追加叠加层（追加会整表复制、破坏原渲染）
+    if (ov) ov.remove();
+  }
+
+  // 页面初始进入「web端设计」时自定义 HTML 已渲染进 .web-view，直接从渲染 DOM 抓取最外层自定义元素
+  // （平台控件都带 ant-/h3- 类，自定义裸 HTML 没有），无需进「在线开发」即可缓存。
+  function readRenderedCustomHtml() {
+    const root = document.querySelector('.web-view-content') || document.querySelector('.web-view');
+    if (!root) return '';
+    const isPlatform = (el) => {
+      if (['SECTION', 'STYLE', 'SCRIPT'].indexOf(el.tagName) !== -1) return true;
+      // 平台控件带 ant-/h3- 类。注意：custom.html 经平台 scoped 编译后自定义元素也会带
+      // data-v-*，故不能用 data-v 判别平台，否则会把 #att-cal-wrap 等件根误判为平台而剥掉。
+      const c = el.className && typeof el.className === 'string' ? el.className : '';
+      return /(^|\s)(ant-|h3-)/.test(c);
+    };
+    const out = [];
+    root.querySelectorAll('*').forEach((el) => {
+      if (isPlatform(el)) return;
+      let anc = el.parentElement;
+      let nested = false;
+      while (anc && anc !== root) {
+        if (!isPlatform(anc)) { nested = true; break; }
+        anc = anc.parentElement;
+      }
+      if (!nested) out.push(el.outerHTML);
+    });
+    return out.join('\n');
+  }
+
+  // 兜底：从已保存的 draft/published HTML 里提取自定义 HTML（extractCustomHtml 会忽略 a-* 平台控件）。
+  // 不假定自定义区域只挂在 id==='template' 下，遍历所有带 innerHTML 的元素逐个尝试。
+  function readSavedCustomHtml(vm) {
+    const keys = ['draftHtmlJson', 'publishedHtmlJson'];
+    for (let i = 0; i < keys.length; i++) {
+      try {
+        const els = JSON.parse(vm.formData[keys[i]] || '[]');
+        const list = Array.isArray(els) ? els : [];
+        for (let j = 0; j < list.length; j++) {
+          const e = list[j];
+          if (!e || !e.innerHTML) continue;
+          const tag = (e.tagName || 'section').toLowerCase();
+          const ex = extractCustomHtml('<' + tag + (e.id ? ' id="' + e.id + '"' : '') + '>' + e.innerHTML + '</' + tag + '>');
+          if (ex) return ex;
+        }
+      } catch (e) { /* 解析失败忽略 */ }
+    }
+    return '';
+  }
+
+  function injectDesignCss(withOverlay) {
+    if (!isFormDesignRoute()) return;
+    const vm = findFormDesignVm();
+    if (!vm) return;
+    // 先无论当前视图，尝试从 Monaco 源码 / web 渲染 DOM 提取并缓存自定义 HTML。
+    const src = findEditorSource(vm);
+    if (src) {
+      const ex = extractCustomHtml(src);
+      if (ex) {
+        lastCustomHtml = ex;
+        lastEditorHtml = ex; // 干净源码单独缓存，供移动端兜底
+      }
+    }
+    const rendered = readRenderedCustomHtml();
+    if (rendered) lastCustomHtml = rendered;
+    const scope = currentCanvasScope();
+    if (!scope) return;
+    const blocks = readCustomBlocks(vm);
+    // 叠加层只用「自定义区域源码」：已保存 draft/published → 控件树 → 本会话编辑器缓存。
+    // 绝不用 web 渲染 DOM（readRenderedCustomHtml）——它会把无 ant-/h3- 类的布局容器当成自定义根，
+    // 连带整棵子树（全部控件）重复铺到移动端。
+    const customHtml = readSavedCustomHtml(vm) || blocks.html || lastEditorHtml;
+    // 叠加层写入移动画布（Vue 托管容器）会与平台渲染互相触发造成死循环，故只在显式事件
+    // （点击视图切换 / 首载）写，MutationObserver 路径只缓存不写。
+    if (withOverlay) injectMobileOverlay(customHtml, scope);
+    const css = blocks.css;
+    if (!css || !css.trim()) return;
+    if (css === lastDesignCss && scope === lastDesignScope) return;
+    lastDesignCss = css;
+    lastDesignScope = scope;
+    let el = document.getElementById(DESIGN_CSS_ID);
+    if (!el) {
+      el = document.createElement('style');
+      el.id = DESIGN_CSS_ID;
+      document.head.appendChild(el);
+    }
+    // 优先用 @scope 限定在画布内；不支持时退化为选择器前缀限定，同样只作用于画布。
+    el.textContent = detectDesignScope()
+      ? `@scope (${scope}) {\n${css}\n}`
+      : scopeCssByPrefix(css, scope);
+  }
+
+  // 工具条按钮样式自包含：用私有类 cp-dl-btn，不复用平台共享类（btn/ant-btn）。
+  // 0.9.0 会把「在线开发」CSS 注入 head，共享类可能被其中的 .ant-btn/button 选择器污染；
+  // 私有类特异性高于裸元素选择器、且自定义 CSS 不会命中 .cp-dl-btn，故可免疫。
+  const TOOL_BTN_CSS =
+    '.cp-dl-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 15px;' +
+    'font-size:14px;line-height:1.5715;color:rgba(0,0,0,.85);background:#fff;' +
+    'border:1px solid #d9d9d9;border-radius:2px;cursor:pointer;transition:all .2s;}' +
+    '.cp-dl-btn:hover{color:#40a9ff;border-color:#40a9ff;}' +
+    '.cp-dl-btn:active{color:#096dd9;border-color:#096dd9;}';
+
+  function ensureToolBtnStyle() {
+    if (document.getElementById('cp-tool-btn-css')) return;
+    const el = document.createElement('style');
+    el.id = 'cp-tool-btn-css';
+    el.textContent = TOOL_BTN_CSS;
+    document.head.appendChild(el);
   }
 
   // 平台 parseHTML 只在「在线开发」视图里生效，导入前先把视图切过去
@@ -374,7 +635,7 @@
     const uploadBtn = document.createElement('button');
     uploadBtn.type = 'button';
     uploadBtn.setAttribute('data-cp-local-import', '');
-    uploadBtn.className = 'btn ant-btn';
+    uploadBtn.className = 'cp-dl-btn';
     uploadBtn.style.marginRight = '8px';
     uploadBtn.title = '导入 dist/template-<表单编码>-import.html（更新 HTML/CSS/JS 草稿，保存仍需手动点击）';
     uploadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-upload1"></i> 上传';
@@ -389,7 +650,7 @@
     const downloadBtn = document.createElement('button');
     downloadBtn.type = 'button';
     downloadBtn.setAttribute('data-cp-local-export', '');
-    downloadBtn.className = 'btn ant-btn';
+    downloadBtn.className = 'cp-dl-btn';
     downloadBtn.style.marginRight = '8px';
     downloadBtn.title = '导出 template-<表单编码>-YYMMDD_HHmmss.html（含自定义 HTML/CSS/JS，供本地 npm run extract）';
     downloadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-download1"></i> 下载';
@@ -597,7 +858,7 @@
     const uploadBtn = document.createElement('button');
     uploadBtn.type = 'button';
     uploadBtn.setAttribute('data-cp-java-import', '');
-    uploadBtn.className = 'btn ant-btn';
+    uploadBtn.className = 'cp-dl-btn';
     uploadBtn.style.marginRight = '8px';
     uploadBtn.title = '上传业务规则 .java 源码，整体替换编辑器代码（平台自动保存草稿，生效需点「发布」）';
     uploadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-upload1"></i> 上传';
@@ -612,7 +873,7 @@
     const downloadBtn = document.createElement('button');
     downloadBtn.type = 'button';
     downloadBtn.setAttribute('data-cp-java-export', '');
-    downloadBtn.className = 'btn ant-btn';
+    downloadBtn.className = 'cp-dl-btn';
     downloadBtn.style.marginRight = '8px';
     downloadBtn.title = '下载当前业务规则 Java 源码 <类名>.java';
     downloadBtn.innerHTML = '<i class="iconfont aufontAll h-icon-all-cloud-download1"></i> 下载';
@@ -624,12 +885,27 @@
   }
 
   function ensureAll() {
+    ensureToolBtnStyle();
     ensureButtons();
     ensureBizRuleButtons();
     fixDebugPanel();
+    injectDesignCss(false);
   }
 
   ensureAll();
   window.addEventListener('hashchange', ensureAll);
   new MutationObserver(ensureAll).observe(document.documentElement, { childList: true, subtree: true });
+  // 视图切换（web端/移动端）不改变 hash，MutationObserver 路径又故意不写叠加层（防死循环），
+  // 故用委托 click 在切换后延迟显式写一次叠加层。向上找最多 3 层匹配文本，避免按钮内层有图标/子节点时漏判。
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    for (var i = 0; i < 3 && el; i++) {
+      var txt = (el.textContent || '').trim();
+      if (txt === '移动端设计' || txt === 'web端设计' || txt === '在线开发') {
+        setTimeout(function () { injectDesignCss(true); }, 500);
+        return;
+      }
+      el = el.parentElement;
+    }
+  }, true);
 })();
