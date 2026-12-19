@@ -212,6 +212,12 @@
   // 导致自定义 HTML 区域以无样式纯文本显示。这里把草稿里的 CSS 注入 head，
   // 使设计区按真实样式渲染。选择器只命中自定义元素（见 AGENTS.md 约束 2），不会污染设计器。
   const DESIGN_CSS_ID = 'cp-design-preview-css';
+  // 「预览」按钮（眼睛图标）打开的是独立弹窗 .form-preview，不在 .web-view/.mobile-view 画布内，
+  // 上面那份 @scope 限定 CSS 命中不到它，导致预览里自定义 HTML 有结构无样式。
+  // 弹窗打开时再注入一份限定到 .form-preview 的 CSS（独立 style id，弹窗关闭即移除）。
+  const PREVIEW_CSS_ID = 'cp-preview-css';
+  const PREVIEW_SCOPE = '.form-preview';
+  let lastPreviewCss = null;
   // 画布根容器：web端设计为 .web-view，移动端设计为 .mobile-view；
   // 工具条 / 左右面板都在其外，限定作用域后自定义 CSS 不会波及它们。
   const MOBILE_OVERLAY_ID = 'cp-mobile-preview';
@@ -220,8 +226,30 @@
   // 仅缓存「在线开发」编辑器里的干净自定义 HTML 源码（不含 web 渲染 DOM 的过度抓取）。
   // 切到移动端后编辑器卸载，readSavedCustomHtml/blocks 可能为空，靠它兜底注入。
   let lastEditorHtml = '';
+  let lastNumericCustom = '';
   let lastDesignScope = null;
   let designScopeSupported = null;
+
+  // 自定义 HTML/CSS 的本地持久化（按表单编码隔离）。移动端 fresh 加载时编辑器不挂载、
+  // 内存缓存为空，靠它兜底；只在拿到非空值时写入，避免覆盖好数据。
+  function formCodeFromRoute() {
+    const m = /form-design\/([^/?#]+)/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+  function storedCustom() {
+    try { return localStorage.getItem('cp-design-html-' + formCodeFromRoute()) || ''; } catch (e) { return ''; }
+  }
+  function storedCss() {
+    try { return localStorage.getItem('cp-design-css-' + formCodeFromRoute()) || ''; } catch (e) { return ''; }
+  }
+  function saveCustom(html, css) {
+    const code = formCodeFromRoute();
+    if (!code) return;
+    try {
+      if (html && html.trim()) localStorage.setItem('cp-design-html-' + code, html);
+      if (css && css.trim()) localStorage.setItem('cp-design-css-' + code, css);
+    } catch (e) { /* 存储不可用忽略 */ }
+  }
 
   function currentCanvasScope() {
     if (document.querySelector('.web-view')) return '.web-view';
@@ -277,9 +305,71 @@
     }
   }
 
+  // 移动端对 type-400 自定义控件只渲染数字 id 占位行（4001、4002…）。
+  // 严格判断：仅当自定义 HTML 源码里没有定义该 id 对应控件时才隐藏该占位行；
+  // 若 HTML 里确实定义了该 key/id，则视为真实控件、不隐藏。
+  let hiddenPhantomRows = [];
+  function hidePhantomNumericRows(html, scope) {
+    // 回到 web 端时清除之前在移动端隐藏的行（记录在 hiddenPhantomRows），
+    // 避免同一节点跨视图复用导致 web 也不显示。
+    if (scope !== '.mobile-view') {
+      hiddenPhantomRows.forEach(function (r) { if (r && r.style) r.style.display = ''; });
+      hiddenPhantomRows = [];
+      return;
+    }
+    const canvas = document.querySelector('.mobile-view-content') || document.querySelector('.mobile-view');
+    if (!canvas) return;
+    Array.prototype.slice.call(canvas.querySelectorAll('[id]')).forEach(function (el) {
+      const id = el.id || '';
+      if (!/^\d+$/.test(id)) return; // 只处理纯数字 id 的占位控件
+      // 严格判断：HTML 源码里是否定义了该 key/id 的控件
+      const defined = html && (html.indexOf('id="' + id + '"') !== -1 || html.indexOf('"' + id + '"') !== -1);
+      if (defined) return; // HTML 定义了该控件，不隐藏
+      // 找到它作为 canvas 直接子行的容器再隐藏，避免只藏内层
+      let row = el;
+      while (row.parentElement && row.parentElement !== canvas) row = row.parentElement;
+      row.style.display = 'none';
+      if (hiddenPhantomRows.indexOf(row) === -1) hiddenPhantomRows.push(row);
+    });
+  }
+
+  // 移动端插入位置锚点：第一个「HTML 未定义的纯数字 id」占位行在画布上的直接子行。
+  // 移动端平台对 type-400 自定义控件会在表单对应位置渲染数字 id 占位行（4001、4002…），
+  // 叠加层插到这些行前面，自定义内容即落在与 web 端一致的顺序位置；
+  // 占位行本身随后由 hidePhantomNumericRows 隐藏，不会重复渲染。
+  function findPlaceholderAnchor(canvas, html) {
+    const idEls = canvas.querySelectorAll('[id]');
+    for (let i = 0; i < idEls.length; i++) {
+      const pid = idEls[i].id || '';
+      if (!/^\d+$/.test(pid)) continue;
+      if (html && (html.indexOf('id="' + pid + '"') !== -1 || html.indexOf('"' + pid + '"') !== -1)) continue;
+      let row = idEls[i];
+      while (row.parentElement && row.parentElement !== canvas) row = row.parentElement;
+      if (row.parentElement === canvas) return row;
+    }
+    return null;
+  }
+
+  // 占位行可能在叠加层插入后才被平台异步渲染出来：一次性 MutationObserver 盯住画布，
+  // 占位行一出现就把 ov 移到它前面（顺序校正），最迟 deadline 自断，不留驻。
+  function watchPlaceholderAnchor(canvas, ov, html, deadline) {
+    const mo = new MutationObserver(function () {
+      if (!ov.isConnected) { mo.disconnect(); return; }
+      const anchor = findPlaceholderAnchor(canvas, html);
+      if (anchor) {
+        canvas.insertBefore(ov, anchor);
+        mo.disconnect();
+      } else if (Date.now() > deadline) {
+        mo.disconnect();
+      }
+    });
+    mo.observe(canvas, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, Math.max(0, deadline - Date.now()));
+  }
+
   // 移动端设计器只渲染标准控件、不渲染「在线开发」自定义区域。为不破坏原有移动渲染、
   // 且把自定义 HTML/CSS 显示在对应位置：若移动画布已存在自定义骨架容器（同根 id），
-  // 则就地填充其内容；否则把自定义 HTML 追加到画布末尾（只含自定义内容，不重复整表单）。
+  // 则就地填充其内容；否则插到占位行/子表行前，找不到才追加到画布末尾（只含自定义内容，不重复整表单）。
   function injectMobileOverlay(html, scope) {
     let ov = document.getElementById(MOBILE_OVERLAY_ID);
     const canvas =
@@ -303,15 +393,36 @@
     } catch (e) {
       /* ignore */
     }
-    // 优先就地填充已存在的自定义骨架容器（同根 id），避免重复、不破坏原渲染
+    // 已注入过（ov 存在）只刷新内容并校正位置；避免重试时先删后插、又被后续重试移除。
+    // 位置必须每次校正：首载切移动端时平台占位行可能尚未渲染完，首次插入只能落到兜底位置；
+    // 后续显式调用（再次切视图/首载重试）时占位行已就位，靠这里把 ov 移回正确顺序位置。
+    if (ov) {
+      if (ov.innerHTML !== (html || rootInner)) ov.innerHTML = html || rootInner;
+      const anchor = findPlaceholderAnchor(canvas, html);
+      if (anchor) canvas.insertBefore(ov, anchor);
+      else watchPlaceholderAnchor(canvas, ov, html, Date.now() + 3000);
+      return;
+    }
+    // 骨架锚点（同根 id、且不在 ov 内）就地填充；否则插入独立行到「子表」前。
     const host = rootId ? canvas.querySelector('#' + rootId) : null;
     if (host) {
-      if (ov) ov.remove();
       if (host.innerHTML !== rootInner) host.innerHTML = rootInner;
       return;
     }
-    // 无骨架锚点：跳过、不追加叠加层（追加会整表复制、破坏原渲染）
-    if (ov) ov.remove();
+    const holder = document.createElement('div');
+    holder.id = MOBILE_OVERLAY_ID;
+    holder.style.cssText = 'display:block;width:100%;';
+    // 保留根 id（#att-cal-wrap），否则 CSS 里 #att-cal-wrap xxx 选择器匹配不到、样式不生效。
+    // 剥离内联 <script>：移动端不执行脚本，避免脚本代码被当作文本渲染露出。
+    holder.innerHTML = (html || rootInner).replace(/<script[\s\S]*?<\/script>/gi, '');
+    // 插入锚点优先级：自定义控件的数字 id 占位行 > 子表行 > 画布末尾。
+    const anchor = findPlaceholderAnchor(canvas, html);
+    const rows = Array.prototype.slice.call(canvas.children);
+    const zibiao = anchor ? null : rows.find(function (c) { return (c.textContent || '').indexOf('子表') !== -1; });
+    if (anchor) canvas.insertBefore(holder, anchor);
+    else if (zibiao) canvas.insertBefore(holder, zibiao);
+    else canvas.appendChild(holder);
+    if (!anchor) watchPlaceholderAnchor(canvas, holder, html, Date.now() + 3000);
   }
 
   // 页面初始进入「web端设计」时自定义 HTML 已渲染进 .web-view，直接从渲染 DOM 抓取最外层自定义元素
@@ -342,6 +453,22 @@
 
   // 兜底：从已保存的 draft/published HTML 里提取自定义 HTML（extractCustomHtml 会忽略 a-* 平台控件）。
   // 不假定自定义区域只挂在 id==='template' 下，遍历所有带 innerHTML 的元素逐个尝试。
+  // 平台给自定义(type-400)控件分配纯数字 id（4001、4002…）。web 端这些控件的 innerHTML 即干净自定义源码，
+  // 不依赖具体 id/class，作为「F5 web→移动端（未进在线开发）」的兜底源。
+  function readNumericCustom(src) {
+    const root = document.querySelector('.web-view-content') || document.querySelector('.web-view');
+    if (!root) return '';
+    const out = [];
+    root.querySelectorAll('[id]').forEach(function (el) {
+      const id = el.id || '';
+      if (!/^\d+$/.test(id)) return;
+      // 严格判断：用户 HTML 源码里若已定义该 key/id，则是真实控件引用，不算自定义；否则才当作自定义控件。
+      if (src && (src.indexOf('id="' + id + '"') !== -1 || src.indexOf('"' + id + '"') !== -1)) return;
+      out.push(el.innerHTML);
+    });
+    return out.join('\n');
+  }
+
   function readSavedCustomHtml(vm) {
     const keys = ['draftHtmlJson', 'publishedHtmlJson'];
     for (let i = 0; i < keys.length; i++) {
@@ -351,6 +478,8 @@
         for (let j = 0; j < list.length; j++) {
           const e = list[j];
           if (!e || !e.innerHTML) continue;
+          // 含平台控件（<a-）的元素是整棵模板，extractCustomHtml 会过度抓取；只取纯自定义元素。
+          if (e.innerHTML.indexOf('<a-') !== -1) continue;
           const tag = (e.tagName || 'section').toLowerCase();
           const ex = extractCustomHtml('<' + tag + (e.id ? ' id="' + e.id + '"' : '') + '>' + e.innerHTML + '</' + tag + '>');
           if (ex) return ex;
@@ -358,6 +487,29 @@
       } catch (e) { /* 解析失败忽略 */ }
     }
     return '';
+  }
+
+  // 「预览」弹窗打开时注入自定义 CSS：作用域限定到 .form-preview，独立 style id，弹窗关闭即移除。
+  // 由 injectDesignCss（MutationObserver / hashchange 驱动）调用；弹窗关闭后下一次调用清理残留。
+  // 预览弹窗里平台已渲染自定义 HTML，这里只补 CSS，不涉及 HTML 注入。
+  function injectPreviewCss(css) {
+    let el = document.getElementById(PREVIEW_CSS_ID);
+    const modal = document.querySelector(PREVIEW_SCOPE);
+    if (!modal || !css || !css.trim()) {
+      if (el) el.remove();
+      lastPreviewCss = null;
+      return;
+    }
+    if (css === lastPreviewCss && el) return;
+    lastPreviewCss = css;
+    if (!el) {
+      el = document.createElement('style');
+      el.id = PREVIEW_CSS_ID;
+      document.head.appendChild(el);
+    }
+    el.textContent = detectDesignScope()
+      ? `@scope (${PREVIEW_SCOPE}) {\n${css}\n}`
+      : scopeCssByPrefix(css, PREVIEW_SCOPE);
   }
 
   function injectDesignCss(withOverlay) {
@@ -378,14 +530,32 @@
     const scope = currentCanvasScope();
     if (!scope) return;
     const blocks = readCustomBlocks(vm);
+    // 干净源（已保存 draft/published → 控件树 → 编辑器缓存），用于数字 id 自定义控件的严格判定。
+    const cleanSrc = readSavedCustomHtml(vm) || blocks.html || lastEditorHtml;
+    // 在 web 视图在场时抓取数字 id 自定义控件源码并缓存，供切到移动端后使用（届时 web DOM 已移除）。
+    if (scope === '.web-view') { const n = readNumericCustom(cleanSrc); if (n) lastNumericCustom = n; }
     // 叠加层只用「自定义区域源码」：已保存 draft/published → 控件树 → 本会话编辑器缓存。
     // 绝不用 web 渲染 DOM（readRenderedCustomHtml）——它会把无 ant-/h3- 类的布局容器当成自定义根，
     // 连带整棵子树（全部控件）重复铺到移动端。
-    const customHtml = readSavedCustomHtml(vm) || blocks.html || lastEditorHtml;
+    // 移动端设计器不渲染自定义骨架、编辑器也不挂载，fresh 加载时内存缓存为空；
+    // 故把最近一次拿到的自定义 HTML/CSS 落到 localStorage，按表单编码隔离，供移动端兜底。
+    // 链路：已保存 draft/published → 控件树 → 本会话编辑器缓存 → web 渲染 DOM 抓取 → 本地持久化。
+    // F5 默认 web端设计时编辑器不挂载，readRenderedCustomHtml 抓到的干净自定义根（lastCustomHtml）
+    // 是此时唯一可靠源，故纳入链路，保证「F5→切移动端」全程不进在线开发也能显示。
+    // 只用"干净"源：已保存 draft/published → 控件树 → 本会话编辑器缓存。
+    // 不用 readRenderedCustomHtml（会把整表单当自定义过度抓取）与 localStorage（删除自定义后残留旧值）。
+    // 自定义被删除时三者皆空 → 叠加层移除、移动端恢复纯原生渲染。
+    const customHtml = cleanSrc || lastNumericCustom || readNumericCustom(cleanSrc);
+    saveCustom(customHtml, blocks.css);
     // 叠加层写入移动画布（Vue 托管容器）会与平台渲染互相触发造成死循环，故只在显式事件
     // （点击视图切换 / 首载）写，MutationObserver 路径只缓存不写。
-    if (withOverlay) injectMobileOverlay(customHtml, scope);
-    const css = blocks.css;
+    if (withOverlay) {
+      injectMobileOverlay(customHtml, scope);
+      hidePhantomNumericRows(customHtml, scope);
+    }
+    const css = blocks.css || storedCss();
+    // 预览弹窗注入与设计器画布注入相互独立：即便下面设计器幂等提前 return，预览弹窗也要处理。
+    injectPreviewCss(css);
     if (!css || !css.trim()) return;
     if (css === lastDesignCss && scope === lastDesignScope) return;
     lastDesignCss = css;
@@ -902,7 +1072,10 @@
     for (var i = 0; i < 3 && el; i++) {
       var txt = (el.textContent || '').trim();
       if (txt === '移动端设计' || txt === 'web端设计' || txt === '在线开发') {
-        setTimeout(function () { injectDesignCss(true); }, 500);
+        // 移动端画布由 Vue 托管，插入后可能被平台重渲染清掉；多次重试保证叠加层存活。
+        [500, 1200, 2500, 4000].forEach(function (d) {
+          setTimeout(function () { injectDesignCss(true); }, d);
+        });
         return;
       }
       el = el.parentElement;

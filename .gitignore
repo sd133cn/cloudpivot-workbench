@@ -28,3 +28,8 @@ template.html
 # 业务规则 Java 校验产物（java/ 工作台，check.ps1 编译输出，仅本地）
 java/out/
 
+# 篡改猴本地代理件（loader 油猴脚本 + 本地静态服务，仅本机环境，不跟踪；
+# 主脚本 cloudpivot-designer-tools.user.js 仍跟踪）
+tampermonkey/cloudpivot-designer-tools.loader.user.js
+tampermonkey/serve.mjs
+
