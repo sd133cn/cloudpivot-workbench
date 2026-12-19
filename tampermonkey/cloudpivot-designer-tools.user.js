@@ -229,6 +229,8 @@
   let lastNumericCustom = '';
   let lastDesignScope = null;
   let designScopeSupported = null;
+  // 当前已缓存所属的表单编码：SPA 切表单不刷新页面，模块级缓存会跨表单串页，靠它检测并清空。
+  let lastFormCode = '';
 
   // 自定义 HTML/CSS 的本地持久化（按表单编码隔离）。移动端 fresh 加载时编辑器不挂载、
   // 内存缓存为空，靠它兜底；只在拿到非空值时写入，避免覆盖好数据。
@@ -249,6 +251,23 @@
       if (html && html.trim()) localStorage.setItem('cp-design-html-' + code, html);
       if (css && css.trim()) localStorage.setItem('cp-design-css-' + code, css);
     } catch (e) { /* 存储不可用忽略 */ }
+  }
+
+  // 跨表单缓存隔离：路由里的表单编码变化时，清空全部内存缓存（上一表单的 HTML/CSS/隐藏记录）
+  // 并移除残留节点（移动端叠加层、预览弹窗 CSS），防止新表单的移动端设计渲染出上一表单的内容。
+  function resetFormCaches() {
+    lastCustomHtml = '';
+    lastEditorHtml = '';
+    lastNumericCustom = '';
+    lastDesignCss = null;
+    lastDesignScope = null;
+    lastPreviewCss = null;
+    hiddenPhantomRows.forEach(function (r) { if (r && r.style) r.style.display = ''; });
+    hiddenPhantomRows = [];
+    const ov = document.getElementById(MOBILE_OVERLAY_ID);
+    if (ov) ov.remove();
+    const pe = document.getElementById(PREVIEW_CSS_ID);
+    if (pe) pe.remove();
   }
 
   function currentCanvasScope() {
@@ -514,6 +533,9 @@
 
   function injectDesignCss(withOverlay) {
     if (!isFormDesignRoute()) return;
+    // 切表单（hash 变化、页面不重载）时先清空上一表单的缓存，避免新表单串显旧内容。
+    const code = formCodeFromRoute();
+    if (code !== lastFormCode) { lastFormCode = code; resetFormCaches(); }
     const vm = findFormDesignVm();
     if (!vm) return;
     // 先无论当前视图，尝试从 Monaco 源码 / web 渲染 DOM 提取并缓存自定义 HTML。
