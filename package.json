@@ -1,6 +1,6 @@
 {
   "name": "cloudpivot-workbench",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "云枢本地开发脚手架 - 表单前端 + 业务规则 Java",
   "type": "module",
   "scripts": {
